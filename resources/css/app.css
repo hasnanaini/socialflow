@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-brand-purple: #8264AD;
+    --color-brand-purple-hover: #6F5299;
+    --color-brand-purple-deep: #5B4082;
+    --color-brand-purple-soft: #EFEBF6;
+    --color-brand-purple-border: #DED6EC;
+
+    --color-brand-orange: #F06930;
+    --color-brand-orange-hover: #DC5921;
+    --color-brand-orange-soft: #FFF1EB;
+
+    --color-canvas-lavender: #F5F3F8;
+    --color-text-dark: #2D2935;
+    --color-text-muted: #7B7285;
+
+    --color-status-success: #16A34A;
+    --color-status-success-soft: #DCFCE7;
+    --color-status-warning: #F59E0B;
+    --color-status-warning-soft: #FEF3C7;
+    --color-status-error: #DC2626;
+    --color-status-error-soft: #FEE2E2;
+}
+
+@layer base {
+    html, body {
+        background-color: #F5F3F8;
+        color: #2D2935;
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .sf-card {
+        @apply bg-white rounded-xl border border-[#DDD5EA] shadow-[0_1px_2px_rgba(45,41,53,0.04)];
+    }
+
+    .sf-btn-primary {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#F06930] px-3 py-1.5 text-xs font-semibold leading-5 text-white shadow-2xs transition hover:bg-[#DC5921] focus:outline-none focus:ring-2 focus:ring-[#F06930]/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap;
+    }
+
+    .sf-btn-secondary {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#8264AD] px-3 py-1.5 text-xs font-semibold leading-5 text-white shadow-2xs transition hover:bg-[#6F5299] focus:outline-none focus:ring-2 focus:ring-[#8264AD]/30 cursor-pointer whitespace-nowrap;
+    }
+
+    .sf-btn-tonal {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#EFEBF6] px-2.5 py-1.5 text-xs font-semibold leading-4 text-[#5B4082] transition hover:bg-[#E2DAF0] cursor-pointer whitespace-nowrap;
+    }
+
+    .sf-btn-outline {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DED6EC] bg-white px-2.5 py-1.5 text-xs font-medium leading-4 text-[#2D2935] transition hover:border-[#8264AD]/45 hover:bg-[#F5F3F8] focus:outline-none focus:ring-2 focus:ring-[#8264AD]/20 cursor-pointer whitespace-nowrap;
+    }
+
+    .sf-btn-sm {
+        @apply inline-flex items-center justify-center gap-1 rounded-md border border-[#DED6EC] bg-white px-2 py-1 text-[11px] font-medium leading-4 text-[#2D2935] transition hover:border-[#8264AD]/45 hover:bg-[#F5F3F8] cursor-pointer whitespace-nowrap;
+    }
+
+    .sf-input {
+        @apply w-full rounded-lg border border-[#C6BBD7] bg-white px-3 py-1.5 text-[13px] leading-5 text-[#1E1B24] placeholder-[#8C829C] transition focus:border-[#8264AD] focus:outline-none focus:ring-2 focus:ring-[#8264AD]/20;
+    }
+}

@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\WorkspaceInvitation;
+use App\Models\WorkspaceMember;
+use App\Services\ActivityLogService;
+use App\Services\WorkspaceContextService;
+use App\Support\SocialFlowPrototypeData;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class TeamController extends Controller
+{
+    public function __construct(
+        protected WorkspaceContextService $workspaceContext,
+        protected ActivityLogService $activityLog
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $workspace = $this->workspaceContext->resolveForUser($request->user());
+        $plan = $this->workspaceContext->currentPlan($workspace);
+
+        $members = WorkspaceMember::forWorkspace($workspace->id)
+            ->with('user')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (WorkspaceMember $m): array => [
+                'id' => $m->id,
+                'name' => $m->user?->name ?? 'Anggota',
+                'email' => $m->user?->email ?? '-',
+                'role' => $m->role,
+                'status' => $m->status,
+                'last_active' => $m->last_active_at ? $m->last_active_at->diffForHumans() : 'Baru bergabung',
+                'initials' => $m->user?->initials() ?? 'SF',
+                'update_url' => route('team.members.update', $m),
+                'destroy_url' => route('team.members.destroy', $m),
+            ])
+            ->values()
+            ->all();
+
+        $invitations = WorkspaceInvitation::forWorkspace($workspace->id)
+            ->latest()
+            ->get()
+            ->map(fn (WorkspaceInvitation $inv): array => [
+                'id' => $inv->id,
+                'email' => $inv->email,
+                'role' => $inv->role,
+                'status' => $inv->status,
+                'expires_at' => $inv->expires_at->timezone($workspace->timezone)->format('d M Y'),
+                'destroy_url' => route('team.invitations.destroy', $inv),
+            ])
+            ->values()
+            ->all();
+
+        $roleMatrix = collect(SocialFlowPrototypeData::roleMatrix())
+            ->map(function (array $row): array {
+                if ($row['role'] === 'Workspace Owner') {
+                    $row['role'] = 'Super Admin';
+                    $row['desc'] = 'Pemilik workspace sekaligus Super Admin platform dengan kendali penuh atas seluruh fitur, tim, langganan, dan pengaturan SaaS.';
+                }
+
+                return $row;
+            })
+            ->values()
+            ->all();
+
+        return view('pages.team', [
+            'members' => $members,
+            'invitations' => $invitations,
+            'roleMatrix' => $roleMatrix,
+            'membersCount' => count($members),
+            'invitationsCount' => count($invitations),
+            'membersLimit' => $plan?->max_members ?? 10,
+            'planName' => $plan?->name ?? 'Pro',
+        ]);
+    }
+
+    public function storeInvitation(Request $request): RedirectResponse
+    {
+        $workspace = $this->workspaceContext->resolveForUser($request->user());
+        $plan = $this->workspaceContext->currentPlan($workspace);
+        $usedSeats = WorkspaceMember::forWorkspace($workspace->id)->count()
+            + WorkspaceInvitation::forWorkspace($workspace->id)->where('status', 'Menunggu Konfirmasi')->count();
+
+        if ($plan && $usedSeats >= $plan->max_members) {
+            return back()->with('error', "Kuota anggota paket {$plan->name} ({$plan->max_members} kursi) sudah penuh.");
+        }
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:150'],
+            'role' => ['required', 'in:Admin,Editor,Publisher,Viewer'],
+        ]);
+
+        $invitation = WorkspaceInvitation::create([
+            'workspace_id' => $workspace->id,
+            'invited_by' => $request->user()->id,
+            'email' => $validated['email'],
+            'role' => $validated['role'],
+            'token' => 'inv-'.Str::lower(Str::random(16)),
+            'status' => 'Menunggu Konfirmasi',
+            'expires_at' => now()->addDays(7),
+        ]);
+
+        $this->activityLog->record(
+            $workspace,
+            $request->user(),
+            'Undang Anggota Tim',
+            "Mengundang {$invitation->email} sebagai {$invitation->role}."
+        );
+
+        return redirect()->route('team')->with('status', "Undangan berhasil dibuat untuk {$invitation->email} ({$invitation->role}).");
+    }
+
+    public function destroyInvitation(Request $request, WorkspaceInvitation $invitation): RedirectResponse
+    {
+        $workspace = $this->workspaceContext->resolveForUser($request->user());
+        abort_if($invitation->workspace_id !== $workspace->id, 403);
+
+        $email = $invitation->email;
+        $invitation->delete();
+
+        $this->activityLog->record($workspace, $request->user(), 'Batalkan Undangan', "Membatalkan undangan {$email}.");
+
+        return redirect()->route('team')->with('status', "Undangan untuk {$email} dibatalkan.");
+    }
+
+    public function updateMember(Request $request, WorkspaceMember $member): RedirectResponse
+    {
+        $workspace = $this->workspaceContext->resolveForUser($request->user());
+        abort_if($member->workspace_id !== $workspace->id, 403);
+
+        if ($member->role === 'Super Admin') {
+            return back()->with('error', 'Peran Super Admin (Owner) tidak dapat diturunkan.');
+        }
+
+        $validated = $request->validate([
+            'role' => ['required', 'in:Admin,Editor,Publisher,Viewer'],
+        ]);
+
+        $member->update(['role' => $validated['role']]);
+
+        $this->activityLog->record(
+            $workspace,
+            $request->user(),
+            'Ubah Peran Anggota',
+            'Mengubah peran '.($member->user?->name ?? 'Anggota')." menjadi {$validated['role']}."
+        );
+
+        return redirect()->route('team')->with('status', "Peran anggota diperbarui menjadi {$validated['role']}.");
+    }
+
+    public function destroyMember(Request $request, WorkspaceMember $member): RedirectResponse
+    {
+        $workspace = $this->workspaceContext->resolveForUser($request->user());
+        abort_if($member->workspace_id !== $workspace->id, 403);
+
+        if ($member->role === 'Super Admin') {
+            return back()->with('error', 'Super Admin (Owner) tidak dapat dihapus dari workspace.');
+        }
+
+        $name = $member->user?->name ?? 'Anggota';
+        $member->delete();
+
+        $this->activityLog->record($workspace, $request->user(), 'Hapus Anggota Tim', "Menghapus {$name} dari workspace.");
+
+        return redirect()->route('team')->with('status', "{$name} dihapus dari workspace.");
+    }
+}
