@@ -4,11 +4,7 @@
             email: @js(old('email', '')),
             password: '',
             showPassword: false,
-            submitting: false,
-            fillDemo(e, p) {
-                this.email = e;
-                this.password = p;
-            }
+            submitting: false
         }"
     >
         <div class="mb-6">
@@ -72,9 +68,19 @@
                     <button
                         type="button"
                         @click="showPassword = !showPassword"
-                        class="shrink-0 px-3 text-xs font-semibold text-[#5B4082] hover:text-[#1E1B24] cursor-pointer"
+                        :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                        :title="showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                        class="flex h-full w-10 shrink-0 items-center justify-center text-[#655C75] transition hover:text-[#1E1B24] cursor-pointer"
                     >
-                        <span x-text="showPassword ? 'Tutup' : 'Lihat'"></span>
+                        <svg x-show="!showPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg x-show="showPassword" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.584 10.587a2 2 0 0 0 2.828 2.826"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.88 5.09A9.77 9.77 0 0 1 12 5c4.478 0 8.268 2.943 9.542 7a9.97 9.97 0 0 1-1.67 3.042M6.228 6.228A9.97 9.97 0 0 0 2.458 12c1.274 4.057 5.064 7 9.542 7a9.8 9.8 0 0 0 4.072-.88"/>
+                        </svg>
                     </button>
                 </div>
             </div>
@@ -93,14 +99,10 @@
             </button>
         </form>
 
-        <div class="mt-6 border-t border-[#E5DFEE] pt-4 text-center space-y-2">
+        <div class="mt-6 border-t border-[#E5DFEE] pt-4 text-center">
             <p class="text-[13px] text-[#564E63]">
                 Belum punya akun?
                 <a href="{{ route('register') }}" class="font-semibold text-[#6F5299] hover:text-[#5B4082] hover:underline">Daftar sekarang</a>
-            </p>
-            <p class="text-[11px] text-[#6E657C]">
-                Isi akun demo:
-                <button type="button" @click="fillDemo('admin@socialflow.id', 'password123')" class="font-semibold text-[#6F5299] hover:underline cursor-pointer">Super Admin (Owner)</button>
             </p>
         </div>
     </div>

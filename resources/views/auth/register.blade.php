@@ -45,8 +45,22 @@
                     <label for="password" class="mb-1 block text-[13px] font-semibold text-[#1E1B24]">Kata Sandi</label>
                     <div class="flex h-10 items-center rounded-lg border border-[#C6BBD7] bg-white focus-within:border-[#8264AD] focus-within:ring-3 focus-within:ring-[#8264AD]/15">
                         <input id="password" name="password" :type="showPassword ? 'text' : 'password'" required class="h-full w-full bg-transparent px-3 text-[13px] font-medium text-[#1E1B24] placeholder-[#8C829C] focus:outline-none" placeholder="Min. 8 karakter">
-                        <button type="button" @click="showPassword = !showPassword" class="shrink-0 px-2.5 text-[11px] font-semibold text-[#5B4082] cursor-pointer">
-                            <span x-text="showPassword ? 'Tutup' : 'Lihat'"></span>
+                        <button
+                            type="button"
+                            @click="showPassword = !showPassword"
+                            :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                            :title="showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                            class="flex h-full w-9 shrink-0 items-center justify-center text-[#655C75] transition hover:text-[#1E1B24] cursor-pointer"
+                        >
+                            <svg x-show="!showPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg x-show="showPassword" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.584 10.587a2 2 0 0 0 2.828 2.826"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.88 5.09A9.77 9.77 0 0 1 12 5c4.478 0 8.268 2.943 9.542 7a9.97 9.97 0 0 1-1.67 3.042M6.228 6.228A9.97 9.97 0 0 0 2.458 12c1.274 4.057 5.064 7 9.542 7a9.8 9.8 0 0 0 4.072-.88"/>
+                            </svg>
                         </button>
                     </div>
                 </div>

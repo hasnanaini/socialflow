@@ -119,10 +119,13 @@ class FrontendUiRoutesTest extends TestCase
             ->assertSee('Super Admin (Owner)', false);
     }
 
-    public function test_login_page_shows_unified_super_admin_owner_demo_button(): void
+    public function test_login_page_hides_demo_account_button_and_uses_eye_icon_for_password_toggle(): void
     {
         $this->get('/login')
             ->assertStatus(200)
-            ->assertSee('Super Admin (Owner)', false);
+            ->assertDontSee('Isi akun demo', false)
+            ->assertDontSee('Super Admin (Owner)', false)
+            ->assertDontSee("showPassword ? 'Tutup' : 'Lihat'", false)
+            ->assertSee("showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'", false);
     }
 }
