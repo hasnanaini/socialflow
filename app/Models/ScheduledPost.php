@@ -46,7 +46,7 @@ class ScheduledPost extends Model
             'linkedin' => 'LinkedIn Page',
             'wordpress' => 'WordPress REST API',
             'whatsapp' => 'WhatsApp Status',
-            'x' => 'X (Twitter)',
+            'threads' => 'Threads',
             default => ucfirst($this->platform),
         };
     }

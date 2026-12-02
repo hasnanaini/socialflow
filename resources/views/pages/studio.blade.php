@@ -91,7 +91,7 @@
                     this.activeTab = 'wordpress';
                 } else if (preset === 'all_active') {
                     this.contentMode = 'social';
-                    this.selectedPlatforms = ['instagram', 'facebook', 'tiktok', 'youtube', 'linkedin', 'wordpress', 'whatsapp'];
+                    this.selectedPlatforms = ['instagram', 'facebook', 'tiktok', 'youtube', 'linkedin', 'threads', 'wordpress', 'whatsapp'];
                     this.activeTab = 'instagram';
                 }
                 if (this.sameCaptionForAll) this.syncMasterToSelected();
@@ -257,6 +257,12 @@
                     hashtags: '#KopiIndonesia #SustainableCoffee',
                     link: 'https://kopinusantara.id/sustainability'
                 },
+                threads: {
+                    preset: 'Threads Post (1080 × 1350)',
+                    caption: 'Baru keluar dari mesin roasting! Single Origin Aceh Gayo Honey Process hari ini rasanya manis floral banget. Ada yang sudah coba seduh V60 pakai biji Gayo?',
+                    hashtags: '#KopiNusantara #ThreadsKopi #AcehGayo',
+                    link: 'https://kopinusantara.id/gayo-honey'
+                },
                 whatsapp: {
                     preset: 'WhatsApp Status (1080 × 1920)',
                     caption: 'Ready hari ini! Single Origin Aceh Gayo Honey Process. Balas Status ini untuk pesan antar.',
@@ -274,8 +280,8 @@
                     site: @js($initialSite)
                 }
             },
-            togglePlatform(p) {
-                if (p === 'x') return;
+            togglePlatform(p, isActive = true) {
+                if (!isActive) return;
                 this.publishSuccess = false;
                 if (this.selectedPlatforms.includes(p)) {
                     if (this.selectedPlatforms.length > 1) {
@@ -443,7 +449,7 @@
                             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                                 @foreach ($platformCards as $p)
                                     <div
-                                        @click="togglePlatform('{{ $p['id'] }}')"
+                                        @click="togglePlatform('{{ $p['id'] }}', {{ $p['active'] ? 'true' : 'false' }})"
                                         :class="selectedPlatforms.includes('{{ $p['id'] }}')
                                             ? 'border-[#8264AD] bg-[#EFEBF6]/80 ring-1 ring-[#8264AD]'
                                             : '{{ $p['active'] ? 'border-[#DED6EC] bg-white hover:bg-[#F5F3F8] cursor-pointer' : 'border-dashed border-[#DED6EC] bg-[#F5F3F8]/60 opacity-75' }}'"

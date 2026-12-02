@@ -35,7 +35,7 @@ class ContentPublishingAndSchedulingTest extends TestCase
 
         $response = $this->actingAs($user)->post(route('studio.posts.store'), [
             'action_type' => 'publish',
-            'platforms' => ['instagram', 'wordpress', 'whatsapp'],
+            'platforms' => ['instagram', 'threads', 'wordpress', 'whatsapp'],
             'same_caption' => '1',
             'master_caption' => 'Promo Kopi Spesial Akhir Pekan',
             'master_hashtags' => '#KopiNusantara',
@@ -56,7 +56,13 @@ class ContentPublishingAndSchedulingTest extends TestCase
             'status' => 'scheduled',
         ]);
 
-        $this->assertSame(3, ScheduledPost::where('workspace_id', $workspace->id)->count());
+        $this->assertSame(4, ScheduledPost::where('workspace_id', $workspace->id)->count());
+        $this->assertDatabaseHas('post_platforms', [
+            'workspace_id' => $workspace->id,
+            'platform' => 'threads',
+        ]);
+        $threadsSchedule = ScheduledPost::where('workspace_id', $workspace->id)->where('platform', 'threads')->firstOrFail();
+        $this->assertSame('Threads', $threadsSchedule->platformLabel());
         $this->assertDatabaseHas('scheduled_posts', [
             'workspace_id' => $workspace->id,
             'platform' => 'whatsapp',

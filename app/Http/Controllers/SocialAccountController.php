@@ -49,7 +49,7 @@ class SocialAccountController extends Controller
             ['platform' => 'tiktok', 'name' => 'TikTok', 'auth_method' => 'TikTok Content Posting API', 'api_active' => true, 'note' => 'Mendukung video vertikal 9:16 hingga 500 MB dengan status audit API.'],
             ['platform' => 'youtube', 'name' => 'YouTube', 'auth_method' => 'Google OAuth 2.0 + Data API v3', 'api_active' => true, 'note' => 'Mendukung upload Video, Shorts, & Custom Thumbnail.'],
             ['platform' => 'linkedin', 'name' => 'LinkedIn', 'auth_method' => 'LinkedIn OAuth 2.0', 'api_active' => true, 'note' => 'Mendukung Company Page & profil profesional.'],
-            ['platform' => 'x', 'name' => 'X', 'auth_method' => 'X OAuth 2.0 PKCE', 'api_active' => false, 'note' => 'Integrasi belum aktif — menunggu kredensial & izin resmi X Developer API.'],
+            ['platform' => 'threads', 'name' => 'Threads', 'auth_method' => 'Meta Threads OAuth 2.0', 'api_active' => true, 'note' => 'Mendukung posting teks, gambar, carousel, & video pendek terhubung akun Instagram.'],
         ];
 
         return view('pages.social-accounts', [

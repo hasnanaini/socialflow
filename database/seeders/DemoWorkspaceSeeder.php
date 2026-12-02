@@ -251,16 +251,17 @@ class DemoWorkspaceSeeder extends Seeder
                 'last_synced_at' => now()->subDays(3),
             ]
         );
+        SocialAccount::where('workspace_id', $wsMain->id)->where('platform', 'x')->delete();
         SocialAccount::updateOrCreate(
-            ['workspace_id' => $wsMain->id, 'platform' => 'x', 'handle' => '@kopinusantara_'],
+            ['workspace_id' => $wsMain->id, 'platform' => 'threads', 'handle' => '@kopinusantara.id'],
             [
-                'platform_name' => 'X (Twitter)',
-                'account_type' => 'Official App API',
-                'access_token' => null,
-                'token_expires_at' => null,
-                'status' => 'inactive_api',
-                'api_ready' => false,
-                'last_synced_at' => null,
+                'platform_name' => 'Threads',
+                'account_type' => 'Threads by Instagram',
+                'access_token' => 'demo_encrypted_threads_token',
+                'token_expires_at' => now()->addDays(55),
+                'status' => 'connected',
+                'api_ready' => true,
+                'last_synced_at' => now()->subHours(2),
             ]
         );
 

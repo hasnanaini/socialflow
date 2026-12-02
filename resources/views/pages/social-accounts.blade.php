@@ -40,7 +40,7 @@
                 </div>
                 <div>
                     <p class="text-sm font-bold text-[#2D2935]">Autentikasi OAuth Resmi &amp; Aman</p>
-                    <p class="mt-0.5 text-xs text-[#7B7285]">Anda cukup login lewat halaman resmi Instagram/Facebook/TikTok/YouTube/LinkedIn. Seluruh token akses dienkripsi di database workspace.</p>
+                    <p class="mt-0.5 text-xs text-[#7B7285]">Anda cukup login lewat halaman resmi Instagram/Threads/Facebook/TikTok/YouTube/LinkedIn. Seluruh token akses dienkripsi di database workspace.</p>
                 </div>
             </div>
             <span class="self-start sm:self-auto shrink-0 rounded-full bg-[#EFEBF6] px-2.5 py-1 text-xs font-semibold text-[#5B4082]">Kuota Paket {{ $planName }}: {{ $accountsCount }} / {{ $accountsLimit }} Akun</span>

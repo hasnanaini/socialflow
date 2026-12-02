@@ -77,7 +77,7 @@ class ContentStudioController extends Controller
             ['id' => 'linkedin', 'name' => 'LinkedIn', 'acc' => $socialAccounts->get('linkedin')?->handle ?? 'Belum terhubung', 'active' => (bool) ($socialAccounts->get('linkedin')?->api_ready)],
             ['id' => 'wordpress', 'name' => 'WordPress', 'acc' => $wordpressSites[0]['host'] ?? 'Belum ada blog', 'active' => count($wordpressSites) > 0],
             ['id' => 'whatsapp', 'name' => 'WA Status', 'acc' => 'Pengingat Manual (9:16)', 'active' => true],
-            ['id' => 'x', 'name' => 'X (Twitter)', 'acc' => 'Integrasi belum aktif', 'active' => false],
+            ['id' => 'threads', 'name' => 'Threads', 'acc' => $socialAccounts->get('threads')?->handle ?? 'Belum terhubung', 'active' => (bool) ($socialAccounts->get('threads')?->api_ready)],
         ];
 
         $templates = Post::forWorkspace($workspace->id)
@@ -127,7 +127,7 @@ class ContentStudioController extends Controller
         $validated = $request->validate([
             'action_type' => ['required', 'in:publish,draft,template'],
             'platforms' => ['required', 'array', 'min:1'],
-            'platforms.*' => ['string', 'in:instagram,facebook,tiktok,youtube,linkedin,wordpress,whatsapp'],
+            'platforms.*' => ['string', 'in:instagram,facebook,tiktok,youtube,linkedin,threads,wordpress,whatsapp'],
             'media_code' => ['nullable', 'string'],
             'same_caption' => ['nullable', 'boolean'],
             'master_caption' => ['nullable', 'string', 'max:5000'],

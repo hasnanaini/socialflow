@@ -204,6 +204,7 @@
                             <option value="tiktok">TikTok</option>
                             <option value="youtube">YouTube</option>
                             <option value="linkedin">LinkedIn</option>
+                            <option value="threads">Threads</option>
                             <option value="wordpress">WordPress</option>
                             <option value="whatsapp">WhatsApp</option>
                         </select>

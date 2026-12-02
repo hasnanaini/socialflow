@@ -472,7 +472,7 @@
                 <a href="{{ route('social-accounts') }}" class="group rounded-xl border border-[#DED6EC] bg-[#F5F3F8]/60 p-4 transition hover:border-[#8264AD] hover:bg-[#EFEBF6]/60">
                     <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#8264AD] text-[11px] font-bold text-white">1</span>
                     <p class="mt-2.5 text-sm font-bold text-[#2D2935] group-hover:text-[#5B4082]">Hubungkan Akun</p>
-                    <p class="mt-1 leading-relaxed text-[#7B7285]">Sambungkan Instagram, Facebook, TikTok, YouTube, LinkedIn, atau blog WordPress Anda secara resmi.</p>
+                    <p class="mt-1 leading-relaxed text-[#7B7285]">Sambungkan Instagram, Threads, Facebook, TikTok, YouTube, LinkedIn, atau blog WordPress Anda secara resmi.</p>
                     <span class="mt-2 inline-block font-semibold text-[#8264AD]">Buka Akun Sosmed →</span>
                 </a>
                 <a href="{{ route('studio') }}" class="group rounded-xl border border-[#DED6EC] bg-[#F5F3F8]/60 p-4 transition hover:border-[#8264AD] hover:bg-[#EFEBF6]/60">

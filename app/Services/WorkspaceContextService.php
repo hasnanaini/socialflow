@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Plan;
 use App\Models\PlatformPreset;
+use App\Models\SocialAccount;
 use App\Models\Subscription;
 use App\Models\UsageRecord;
 use App\Models\User;
@@ -244,7 +245,7 @@ class WorkspaceContextService
                 ['code' => 'yt-thumb', 'platform' => 'youtube', 'platform_label' => 'YouTube', 'format' => 'Thumbnail', 'width' => 1280, 'height' => 720, 'ratio' => '16:9', 'media_type' => 'Gambar', 'max_size_mb' => 2, 'file_formats' => 'JPG, PNG, WebP', 'safe_zone' => 'Kanan bawah 180×70px durasi video'],
                 ['code' => 'yt-shorts', 'platform' => 'youtube', 'platform_label' => 'YouTube', 'format' => 'Shorts', 'width' => 1080, 'height' => 1920, 'ratio' => '9:16', 'media_type' => 'Video', 'max_size_mb' => 256, 'file_formats' => 'MP4', 'safe_zone' => 'Kanan 150px, Bawah 360px overlay Shorts'],
                 ['code' => 'li-square', 'platform' => 'linkedin', 'platform_label' => 'LinkedIn', 'format' => 'Feed Square', 'width' => 1200, 'height' => 1200, 'ratio' => '1:1', 'media_type' => 'Gambar', 'max_size_mb' => 5, 'file_formats' => 'JPG, PNG', 'safe_zone' => 'Margin 64px semua sisi'],
-                ['code' => 'x-post', 'platform' => 'x', 'platform_label' => 'X', 'format' => 'Image Post', 'width' => 1200, 'height' => 675, 'ratio' => '16:9', 'media_type' => 'Gambar', 'max_size_mb' => 5, 'file_formats' => 'JPG, PNG, WebP', 'safe_zone' => 'Margin 48px semua sisi'],
+                ['code' => 'threads-post', 'platform' => 'threads', 'platform_label' => 'Threads', 'format' => 'Feed Post', 'width' => 1080, 'height' => 1350, 'ratio' => '4:5', 'media_type' => 'Gambar & Video', 'max_size_mb' => 8, 'file_formats' => 'JPG, PNG, MP4', 'safe_zone' => 'Margin 60px semua sisi'],
                 ['code' => 'wa-status', 'platform' => 'whatsapp', 'platform_label' => 'WhatsApp', 'format' => 'Status', 'width' => 1080, 'height' => 1920, 'ratio' => '9:16', 'media_type' => 'Gambar & Video', 'max_size_mb' => 16, 'file_formats' => 'JPG, PNG, MP4', 'safe_zone' => 'Atas 220px, Bawah 260px bebas teks'],
                 ['code' => 'wp-featured', 'platform' => 'wordpress', 'platform_label' => 'WordPress', 'format' => 'Featured Image', 'width' => 1200, 'height' => 630, 'ratio' => '1.91:1', 'media_type' => 'Gambar', 'max_size_mb' => 5, 'file_formats' => 'JPG, PNG, WebP', 'safe_zone' => 'Fokus tengah 1000×520px untuk OG preview'],
             ];
@@ -252,6 +253,42 @@ class WorkspaceContextService
             foreach ($presets as $preset) {
                 PlatformPreset::updateOrCreate(['code' => $preset['code']], $preset);
             }
+        }
+
+        if (PlatformPreset::query()->where('platform', 'x')->exists()) {
+            if (PlatformPreset::query()->where('code', 'threads-post')->exists()) {
+                PlatformPreset::query()->where('platform', 'x')->delete();
+            } else {
+                PlatformPreset::query()
+                    ->where('platform', 'x')
+                    ->update([
+                        'code' => 'threads-post',
+                        'platform' => 'threads',
+                        'platform_label' => 'Threads',
+                        'format' => 'Feed Post',
+                        'width' => 1080,
+                        'height' => 1350,
+                        'ratio' => '4:5',
+                        'media_type' => 'Gambar & Video',
+                        'max_size_mb' => 8,
+                        'file_formats' => 'JPG, PNG, MP4',
+                        'safe_zone' => 'Margin 60px semua sisi',
+                    ]);
+            }
+        }
+
+        if (SocialAccount::query()->where('platform', 'x')->exists()) {
+            SocialAccount::query()
+                ->where('platform', 'x')
+                ->update([
+                    'platform' => 'threads',
+                    'platform_name' => 'Threads',
+                    'account_type' => 'Threads by Instagram',
+                    'status' => 'connected',
+                    'api_ready' => true,
+                    'token_expires_at' => now()->addDays(55),
+                    'last_synced_at' => now(),
+                ]);
         }
     }
 }

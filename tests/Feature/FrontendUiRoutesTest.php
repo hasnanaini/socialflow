@@ -128,4 +128,22 @@ class FrontendUiRoutesTest extends TestCase
             ->assertDontSee("showPassword ? 'Tutup' : 'Lihat'", false)
             ->assertSee("showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'", false);
     }
+
+    public function test_social_accounts_and_studio_show_threads_instead_of_x(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $user = User::where('email', 'admin@socialflow.id')->firstOrFail();
+
+        $this->actingAs($user)->get('/social-accounts')
+            ->assertStatus(200)
+            ->assertSee('Threads', false)
+            ->assertSee('Meta Threads OAuth 2.0', false)
+            ->assertDontSee('X OAuth 2.0 PKCE', false)
+            ->assertDontSee('X (Twitter)', false);
+
+        $this->actingAs($user)->get('/studio')
+            ->assertStatus(200)
+            ->assertSee('Threads', false)
+            ->assertDontSee('X (Twitter)', false);
+    }
 }

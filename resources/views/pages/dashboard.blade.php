@@ -133,7 +133,7 @@
                     </span>
                     <div class="min-w-0">
                         <p class="text-xs font-bold text-[#2D2935] group-hover:text-[#F06930]">Buat Postingan Sosmed</p>
-                        <p class="text-[11px] text-[#7B7285]">IG, FB, TikTok, LinkedIn</p>
+                        <p class="text-[11px] text-[#7B7285]">IG, Threads, FB, TikTok, LinkedIn</p>
                     </div>
                 </a>
 
