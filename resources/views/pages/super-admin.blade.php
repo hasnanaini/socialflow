@@ -86,6 +86,10 @@
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-xs">
                             <div>
+                                <label class="text-[11px] text-[#7B7285]">Maks Workspace</label>
+                                <input type="number" name="max_workspaces" value="{{ $plan['max_workspaces'] ?? 5 }}" class="sf-input text-xs">
+                            </div>
+                            <div>
                                 <label class="text-[11px] text-[#7B7285]">Maks Sosmed</label>
                                 <input type="number" name="max_social_accounts" value="{{ $plan['max_social_accounts'] }}" class="sf-input text-xs">
                             </div>
@@ -96,6 +100,10 @@
                             <div>
                                 <label class="text-[11px] text-[#7B7285]">Maks Anggota</label>
                                 <input type="number" name="max_members" value="{{ $plan['max_members'] }}" class="sf-input text-xs">
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-[#7B7285]">Storage (MB)</label>
+                                <input type="number" name="max_storage_mb" value="{{ $plan['max_storage_mb'] ?? 20480 }}" class="sf-input text-xs">
                             </div>
                             <div>
                                 <label class="text-[11px] text-[#7B7285]">Kredit AI Teks</label>

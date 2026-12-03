@@ -14,6 +14,22 @@ class WorkspaceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $ownedCount = $user->ownedWorkspaces()->count();
+        $activePlan = null;
+
+        if ($ownedCount > 0) {
+            $activeWorkspace = $this->workspaceContext->resolveForUser($user);
+            $activePlan = $this->workspaceContext->currentPlan($activeWorkspace);
+
+            if ($activePlan && $ownedCount >= $activePlan->max_workspaces) {
+                return back()->with(
+                    'error',
+                    "Kuota workspace paket {$activePlan->name} ({$activePlan->max_workspaces} workspace) sudah penuh. Upgrade paket di menu Paket & Kuota untuk menambah workspace."
+                );
+            }
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'timezone' => ['required', 'in:Asia/Jakarta,Asia/Makassar,Asia/Jayapura'],
@@ -23,9 +39,11 @@ class WorkspaceController extends Controller
         ]);
 
         $workspace = $this->workspaceContext->createWorkspace(
-            $request->user(),
+            $user,
             $validated['name'],
-            $validated['timezone']
+            $validated['timezone'],
+            null,
+            $activePlan
         );
 
         return back()->with('status', "Workspace \"{$workspace->name}\" berhasil dibuat dan langsung aktif.");

@@ -51,10 +51,14 @@ class AppServiceProvider extends ServiceProvider
                 ->values()
                 ->all();
 
+            $activePlan = $workspaceService->currentPlan($activeWorkspace);
+            $ownedWorkspacesCount = $user->ownedWorkspaces()->count();
+            $workspacesLimit = $activePlan?->max_workspaces ?? 5;
+
             $activeData = collect($userWorkspaces)->firstWhere('id', $activeWorkspace->id) ?? [
                 'id' => $activeWorkspace->id,
                 'name' => $activeWorkspace->name,
-                'plan' => $workspaceService->currentPlan($activeWorkspace)?->name ?? 'Pro',
+                'plan' => $activePlan?->name ?? 'Pro',
                 'timezone' => $activeWorkspace->timezone,
                 'timezone_label' => $activeWorkspace->timezoneLabel(),
                 'members_count' => $activeWorkspace->members()->count(),
@@ -88,6 +92,12 @@ class AppServiceProvider extends ServiceProvider
                 'activeWorkspaceModel' => $activeWorkspace,
                 'activeWorkspaceData' => $activeData,
                 'userWorkspacesData' => $userWorkspaces,
+                'workspaceQuota' => [
+                    'used' => $ownedWorkspacesCount,
+                    'limit' => $workspacesLimit,
+                    'plan' => $activePlan?->name ?? 'Pro',
+                    'reached' => $ownedWorkspacesCount >= $workspacesLimit,
+                ],
                 'workspaceNotifications' => $notifications,
                 'unreadNotificationsCount' => $unreadCount,
                 'sidebarBadges' => [

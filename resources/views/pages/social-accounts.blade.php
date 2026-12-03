@@ -8,9 +8,25 @@
             $accounts,
             fn (array $acc): bool => in_array($acc['status'], ['needs_reauth', 'expiring'], true)
         ));
+        $usedCount = $accountsCount ?? count($accounts);
+        $limitCount = $accountsLimit ?? 15;
+        $planLabel = $planName ?? 'Pro';
+        $quotaReached = $usedCount >= $limitCount;
     @endphp
 
-    <div class="space-y-6">
+    <div
+        x-data="{
+            connectModal: false,
+            connectPlatform: 'instagram',
+            connectPlatformName: 'Instagram',
+            openConnect(platform, name) {
+                this.connectPlatform = platform;
+                this.connectPlatformName = name;
+                this.connectModal = true;
+            }
+        }"
+        class="space-y-6"
+    >
         {{-- Attention Alert for Expiring / Disconnected Accounts --}}
         @if (count($attentionAccounts) > 0)
             <div class="flex flex-col gap-3 rounded-xl border border-[#F59E0B]/50 bg-[#FEF3C7]/75 p-4 text-xs text-[#92400E] sm:flex-row sm:items-center sm:justify-between">
@@ -43,7 +59,7 @@
                     <p class="mt-0.5 text-xs text-[#7B7285]">Anda cukup login lewat halaman resmi Instagram/Threads/Facebook/TikTok/YouTube/LinkedIn. Seluruh token akses dienkripsi di database workspace.</p>
                 </div>
             </div>
-            <span class="self-start sm:self-auto shrink-0 rounded-full bg-[#EFEBF6] px-2.5 py-1 text-xs font-semibold text-[#5B4082]">Kuota Paket {{ $planName }}: {{ $accountsCount }} / {{ $accountsLimit }} Akun</span>
+            <span class="self-start sm:self-auto shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold {{ $quotaReached ? 'bg-[#FEE2E2] text-[#DC2626]' : 'bg-[#EFEBF6] text-[#5B4082]' }}">Kuota Paket {{ $planLabel }}: {{ $usedCount }} / {{ $limitCount }} Akun</span>
         </div>
 
         {{-- Connected Accounts --}}
@@ -116,7 +132,19 @@
                         </div>
                         <div class="flex justify-end pt-1">
                             @if ($conn['api_active'])
-                                <button type="button" @click="showToast('Siapkan OAuth Client ID {{ $conn['name'] }} di .env untuk login resmi.')" class="sf-btn-tonal">+ Hubungkan {{ $conn['name'] }}</button>
+                                @if ($quotaReached)
+                                    <button
+                                        type="button"
+                                        @click="showToast('Kuota akun media sosial paket {{ $planLabel }} ({{ $limitCount }} akun) sudah penuh.')"
+                                        class="sf-btn-outline text-[#DC2626]"
+                                    >Kuota Penuh</button>
+                                @else
+                                    <button
+                                        type="button"
+                                        @click="openConnect(@js($conn['platform']), @js($conn['name']))"
+                                        class="sf-btn-tonal"
+                                    >+ Hubungkan {{ $conn['name'] }}</button>
+                                @endif
                             @else
                                 <span class="rounded-lg border border-dashed border-[#DED6EC] bg-[#F5F3F8] px-2.5 py-1.5 text-[11px] font-semibold text-[#7B7285]">Integrasi Belum Aktif</span>
                             @endif
@@ -125,5 +153,28 @@
                 @endforeach
             </div>
         </div>
+
+        {{-- Modal Hubungkan Akun Media Sosial --}}
+        <x-ui.modal name="connectModal" title="Hubungkan Akun Media Sosial">
+            <form method="POST" action="{{ route('social-accounts.store') }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="platform" x-model="connectPlatform">
+                <div class="rounded-xl bg-[#F5F3F8] p-3 text-xs text-[#5B4082]">
+                    Menghubungkan akun <strong x-text="connectPlatformName"></strong> ke workspace aktif (sisa slot: {{ max(0, $limitCount - $usedCount) }} akun).
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold text-[#2D2935]">Username / Handle / Nama Halaman</label>
+                    <input type="text" name="handle" required placeholder="Contoh: @brandanda.id" class="sf-input">
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold text-[#2D2935]">Tipe Akun (Opsional)</label>
+                    <input type="text" name="account_type" placeholder="Contoh: Business Creator / Page" class="sf-input">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="connectModal = false" class="sf-btn-outline">Batal</button>
+                    <button type="submit" class="sf-btn-primary">Simpan &amp; Hubungkan</button>
+                </div>
+            </form>
+        </x-ui.modal>
     </div>
 </x-layouts.app>

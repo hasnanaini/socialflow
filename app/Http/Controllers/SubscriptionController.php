@@ -29,6 +29,8 @@ class SubscriptionController extends Controller
         $currentPlan = $subscription?->plan ?? $this->workspaceContext->currentPlan($workspace);
         $usage = $this->workspaceContext->currentUsage($workspace);
 
+        $workspacesUsed = $request->user()->ownedWorkspaces()->count();
+        $workspacesLimit = $currentPlan?->max_workspaces ?? 5;
         $socialUsed = SocialAccount::forWorkspace($workspace->id)->count();
         $wpUsed = WordPressSite::forWorkspace($workspace->id)->count();
         $membersUsed = WorkspaceMember::forWorkspace($workspace->id)->count();
@@ -36,6 +38,7 @@ class SubscriptionController extends Controller
         $storageGbLimit = $currentPlan ? rtrim(rtrim(number_format($currentPlan->max_storage_mb / 1024, 1, ',', ''), '0'), ',') : '20';
 
         $quotas = [
+            ['label' => 'Workspace Dimiliki', 'used' => "{$workspacesUsed} / {$workspacesLimit}", 'pct' => $this->pct($workspacesUsed, $workspacesLimit)],
             ['label' => 'Akun Media Sosial', 'used' => "{$socialUsed} / ".($currentPlan?->max_social_accounts ?? 15), 'pct' => $this->pct($socialUsed, $currentPlan?->max_social_accounts ?? 15)],
             ['label' => 'Website WordPress', 'used' => "{$wpUsed} / ".($currentPlan?->max_wordpress_sites ?? 5), 'pct' => $this->pct($wpUsed, $currentPlan?->max_wordpress_sites ?? 5)],
             ['label' => 'Anggota Workspace', 'used' => "{$membersUsed} / ".($currentPlan?->max_members ?? 10), 'pct' => $this->pct($membersUsed, $currentPlan?->max_members ?? 10)],

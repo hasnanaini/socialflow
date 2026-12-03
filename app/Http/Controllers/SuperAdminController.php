@@ -40,9 +40,11 @@ class SuperAdminController extends Controller
                 'id' => $p->id,
                 'name' => $p->name,
                 'monthly_price' => $p->formatMonthlyPrice(),
+                'max_workspaces' => $p->max_workspaces,
                 'max_social_accounts' => $p->max_social_accounts,
                 'max_wordpress_sites' => $p->max_wordpress_sites,
                 'max_members' => $p->max_members,
+                'max_storage_mb' => $p->max_storage_mb,
                 'max_ai_text_credits' => $p->max_ai_text_credits,
                 'limits' => $p->limitsSummary(),
             ])
@@ -88,9 +90,11 @@ class SuperAdminController extends Controller
     public function updatePlan(Request $request, Plan $plan): RedirectResponse
     {
         $validated = $request->validate([
+            'max_workspaces' => ['sometimes', 'integer', 'min:1', 'max:200'],
             'max_social_accounts' => ['required', 'integer', 'min:1', 'max:500'],
             'max_wordpress_sites' => ['required', 'integer', 'min:0', 'max:200'],
             'max_members' => ['required', 'integer', 'min:1', 'max:500'],
+            'max_storage_mb' => ['sometimes', 'integer', 'min:100', 'max:1048576'],
             'max_ai_text_credits' => ['required', 'integer', 'min:0', 'max:50000'],
         ]);
 

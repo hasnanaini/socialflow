@@ -28,6 +28,12 @@
         ],
     ];
     $activeWorkspaceJs = $activeWorkspaceData ?? $workspaces[0];
+    $wsQuota = $workspaceQuota ?? [
+        'used' => count($workspaces),
+        'limit' => 5,
+        'plan' => $activeWorkspaceJs['plan'] ?? 'Pro',
+        'reached' => false,
+    ];
     $notifications = $workspaceNotifications ?? collect();
     $unreadCount = $unreadNotificationsCount ?? 0;
 
@@ -175,7 +181,12 @@
                     @click.outside="workspaceMenu = false"
                     class="absolute left-3 right-3 top-full z-30 mt-1.5 rounded-xl border border-[#DED6EC] bg-white p-1.5 text-[#2D2935] shadow-xl"
                 >
-                    <p class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#7B7285]">Pilih Workspace</p>
+                    <div class="flex items-center justify-between gap-2 px-2.5 py-1">
+                        <p class="text-[10px] font-semibold uppercase tracking-wide text-[#7B7285]">Pilih Workspace</p>
+                        <span class="text-[10px] font-semibold {{ $wsQuota['reached'] ? 'text-[#DC2626]' : 'text-[#8264AD]' }}">
+                            {{ $wsQuota['used'] }} / {{ $wsQuota['limit'] }}
+                        </span>
+                    </div>
                     @foreach ($workspaces as $ws)
                         <form method="POST" action="{{ route('workspaces.switch') }}">
                             @csrf
@@ -452,8 +463,14 @@
                     <option value="Asia/Jayapura">Asia/Jayapura (WIT / UTC+9)</option>
                 </select>
             </div>
-            <div class="rounded-xl bg-[#F5F3F8] p-3 text-xs text-[#7B7285]">
-                Setiap workspace memisahkan akun sosmed, media, tim, dan jadwal konten agar rapi untuk setiap brand.
+            <div class="rounded-xl bg-[#F5F3F8] p-3 text-xs text-[#7B7285] space-y-1">
+                <p>Setiap workspace memisahkan akun sosmed, media, tim, dan jadwal konten agar rapi untuk setiap brand.</p>
+                <p class="font-semibold {{ $wsQuota['reached'] ? 'text-[#DC2626]' : 'text-[#5B4082]' }}">
+                    Kuota Paket {{ $wsQuota['plan'] }}: {{ $wsQuota['used'] }} / {{ $wsQuota['limit'] }} workspace terpakai.
+                    @if ($wsQuota['reached'])
+                        Kuota penuh — upgrade paket di menu Paket &amp; Kuota untuk menambah workspace.
+                    @endif
+                </p>
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" @click="createWorkspaceModal = false" class="sf-btn-outline">Batal</button>

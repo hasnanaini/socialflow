@@ -7,6 +7,7 @@ use App\Services\ActivityLogService;
 use App\Services\WorkspaceContextService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SocialAccountController extends Controller
@@ -59,6 +60,73 @@ class SocialAccountController extends Controller
             'accountsLimit' => $plan?->max_social_accounts ?? 15,
             'planName' => $plan?->name ?? 'Pro',
         ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $workspace = $this->workspaceContext->resolveForUser($request->user());
+        $plan = $this->workspaceContext->currentPlan($workspace);
+        $currentCount = SocialAccount::forWorkspace($workspace->id)->count();
+
+        if ($plan && $currentCount >= $plan->max_social_accounts) {
+            return back()->with(
+                'error',
+                "Kuota akun media sosial paket {$plan->name} ({$plan->max_social_accounts} akun) sudah penuh. Upgrade paket untuk menambah akun."
+            );
+        }
+
+        $validated = $request->validate([
+            'platform' => ['required', 'in:instagram,facebook,tiktok,youtube,linkedin,threads'],
+            'handle' => ['required', 'string', 'max:120'],
+            'account_type' => ['nullable', 'string', 'max:80'],
+        ], [
+            'platform.required' => 'Platform media sosial wajib dipilih.',
+            'platform.in' => 'Platform media sosial tidak didukung.',
+            'handle.required' => 'Nama akun / handle wajib diisi.',
+        ]);
+
+        $platformMeta = [
+            'instagram' => ['platform_name' => 'Instagram Business', 'account_type' => 'Business Creator'],
+            'facebook' => ['platform_name' => 'Facebook Page', 'account_type' => 'Facebook Page'],
+            'tiktok' => ['platform_name' => 'TikTok Business', 'account_type' => 'Business Account'],
+            'youtube' => ['platform_name' => 'YouTube Channel', 'account_type' => 'Brand Channel'],
+            'linkedin' => ['platform_name' => 'LinkedIn Page', 'account_type' => 'Company Page'],
+            'threads' => ['platform_name' => 'Threads', 'account_type' => 'Threads by Instagram'],
+        ];
+
+        $meta = $platformMeta[$validated['platform']];
+        $handle = trim($validated['handle']);
+
+        $exists = SocialAccount::forWorkspace($workspace->id)
+            ->where('platform', $validated['platform'])
+            ->where('handle', $handle)
+            ->exists();
+
+        if ($exists) {
+            return back()->with('error', "Akun {$handle} pada {$meta['platform_name']} sudah terhubung di workspace ini.");
+        }
+
+        SocialAccount::create([
+            'workspace_id' => $workspace->id,
+            'platform' => $validated['platform'],
+            'platform_name' => $meta['platform_name'],
+            'handle' => $handle,
+            'account_type' => trim((string) ($validated['account_type'] ?? '')) ?: $meta['account_type'],
+            'access_token' => 'oauth_connected_'.$validated['platform'].'_'.Str::random(12),
+            'token_expires_at' => now()->addDays(60),
+            'status' => 'connected',
+            'api_ready' => true,
+            'last_synced_at' => now(),
+        ]);
+
+        $this->activityLog->record(
+            $workspace,
+            $request->user(),
+            'Hubungkan Akun Sosial',
+            "Menghubungkan akun {$meta['platform_name']} ({$handle})."
+        );
+
+        return redirect()->route('social-accounts')->with('status', "Akun {$meta['platform_name']} ({$handle}) berhasil dihubungkan.");
     }
 
     public function refresh(Request $request, SocialAccount $socialAccount): RedirectResponse

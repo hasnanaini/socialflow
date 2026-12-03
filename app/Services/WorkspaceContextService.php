@@ -77,7 +77,8 @@ class WorkspaceContextService
         User $user,
         string $name,
         string $timezone = 'Asia/Jakarta',
-        ?string $logMessage = null
+        ?string $logMessage = null,
+        ?Plan $plan = null
     ): Workspace {
         $this->ensureSystemCatalogSeeded();
 
@@ -104,7 +105,8 @@ class WorkspaceContextService
             'last_active_at' => now(),
         ]);
 
-        $defaultPlan = Plan::query()->where('slug', 'pro')->first()
+        $defaultPlan = $plan
+            ?? Plan::query()->where('slug', 'pro')->first()
             ?? Plan::query()->orderBy('sort_order')->first();
 
         if ($defaultPlan) {

@@ -58,6 +58,7 @@ Route::middleware('auth')->group(function () {
 
     // Social Accounts
     Route::get('/social-accounts', [SocialAccountController::class, 'index'])->name('social-accounts');
+    Route::post('/social-accounts', [SocialAccountController::class, 'store'])->name('social-accounts.store');
     Route::post('/social-accounts/{socialAccount}/refresh', [SocialAccountController::class, 'refresh'])->name('social-accounts.refresh');
     Route::delete('/social-accounts/{socialAccount}', [SocialAccountController::class, 'destroy'])->name('social-accounts.destroy');
 
