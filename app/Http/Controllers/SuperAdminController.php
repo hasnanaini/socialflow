@@ -185,7 +185,7 @@ class SuperAdminController extends Controller
             $workspace,
             $request->user(),
             'Ubah Status Workspace',
-            "Super Admin mengubah status workspace menjadi {$statusLabel}."
+            "Admin mengubah status workspace menjadi {$statusLabel}."
         );
 
         return redirect()->route('super-admin')
@@ -256,7 +256,7 @@ class SuperAdminController extends Controller
             $workspace,
             $request->user(),
             'Atur Paket Manual Admin',
-            "Mengatur paket {$plan->name} ({$cycle}) oleh Super Admin."
+            "Mengatur paket {$plan->name} ({$cycle}) oleh Admin."
         );
 
         return redirect()->route('super-admin')

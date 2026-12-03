@@ -41,9 +41,9 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    @if ($m['role'] === 'Super Admin')
+                                    @if ($m['role'] === 'Super Admin' && auth()->user()?->isSuperAdmin())
                                         <span class="rounded-md bg-[#8264AD] px-2.5 py-1 text-[11px] font-semibold text-white">Super Admin (Owner)</span>
-                                    @elseif ($m['role'] === 'Workspace Owner')
+                                    @elseif (in_array($m['role'], ['Super Admin', 'Workspace Owner'], true))
                                         <span class="rounded-md bg-[#8264AD] px-2.5 py-1 text-[11px] font-semibold text-white">Pemilik Workspace (Owner)</span>
                                     @else
                                         <form method="POST" action="{{ $m['update_url'] }}">

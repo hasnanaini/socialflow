@@ -41,7 +41,7 @@
                         autocomplete="email"
                         required
                         class="h-full w-full bg-transparent pr-3.5 text-[13.5px] font-medium text-[#1E1B24] placeholder-[#8C829C] focus:outline-none"
-                        placeholder="admin@socialflow.id"
+                        placeholder="nama@brandanda.id"
                     >
                 </div>
             </div>

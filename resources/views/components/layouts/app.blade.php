@@ -13,7 +13,7 @@
             'role' => $authUser->role ?? 'Workspace Owner',
             'initials' => method_exists($authUser, 'initials') ? $authUser->initials() : 'SF',
         ]
-        : ['name' => 'Admin SocialFlow', 'email' => 'admin@socialflow.id', 'role' => 'Member', 'initials' => 'AS'];
+        : ['name' => 'Pengguna', 'email' => '', 'role' => 'Member', 'initials' => 'SF'];
 
     $workspaces = $userWorkspacesData ?? [
         $activeWorkspaceData ?? [

@@ -51,6 +51,13 @@ class AuthController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
+        if (! $request->user()?->isSuperAdmin()) {
+            $intended = (string) $request->session()->get('url.intended', '');
+            if (str_starts_with((string) parse_url($intended, PHP_URL_PATH), '/super-admin')) {
+                $request->session()->forget('url.intended');
+            }
+        }
+
         $defaultRoute = $request->user()?->isSuperAdmin() ? route('super-admin') : route('dashboard');
 
         return redirect()->intended($defaultRoute);

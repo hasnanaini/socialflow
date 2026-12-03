@@ -22,7 +22,7 @@
 
             <div>
                 <label for="email" class="mb-1.5 block text-[13px] font-semibold text-[#1E1B24]">Email Terdaftar</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" required class="sf-input h-10" placeholder="admin@socialflow.id">
+                <input id="email" name="email" type="email" value="{{ old('email') }}" required class="sf-input h-10" placeholder="nama@brandanda.id">
             </div>
 
             <button

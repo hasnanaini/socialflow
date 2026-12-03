@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Models\WorkspaceMember;
 use App\Services\WorkspaceContextService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -260,5 +261,159 @@ class ManualActivationAndSuperAdminTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Pemilik Workspace (Owner)', false)
             ->assertDontSee('Super Admin', false);
+    }
+
+    public function test_all_super_admin_endpoints_return_403_for_workspace_owner_and_team_members(): void
+    {
+        $wsService = app(WorkspaceContextService::class);
+        $wsService->ensureSystemCatalogSeeded();
+
+        $superAdmin = User::factory()->superAdmin()->create();
+        $adminWorkspace = $wsService->createWorkspace($superAdmin, 'Workspace Owner SaaS');
+
+        $teamAdmin = User::factory()->create(['role' => 'Admin']);
+        WorkspaceMember::create([
+            'workspace_id' => $adminWorkspace->id,
+            'user_id' => $teamAdmin->id,
+            'role' => 'Admin',
+            'status' => 'Aktif',
+            'last_active_at' => now(),
+        ]);
+
+        $customerOwner = User::factory()->create(['role' => 'Workspace Owner']);
+        $freePlan = Plan::where('slug', 'free')->firstOrFail();
+        $proPlan = Plan::where('slug', 'pro')->firstOrFail();
+        $customerWorkspace = $wsService->createWorkspace($customerOwner, 'Workspace Pelanggan', 'Asia/Jakarta', null, $freePlan);
+
+        $payment = Payment::create([
+            'workspace_id' => $customerWorkspace->id,
+            'requested_plan_id' => $proPlan->id,
+            'invoice_number' => 'INV-TEST-403',
+            'plan_name' => 'Pro (Bulanan)',
+            'billing_cycle' => 'monthly',
+            'amount' => $proPlan->monthly_price,
+            'payment_method' => 'Transfer Bank / QRIS Manual',
+            'status' => 'Menunggu Verifikasi',
+        ]);
+
+        foreach ([$customerOwner, $teamAdmin] as $nonSuperAdmin) {
+            $this->actingAs($nonSuperAdmin)->get(route('super-admin'))->assertStatus(403);
+            $this->actingAs($nonSuperAdmin)->patch(route('super-admin.plans.update', $proPlan), [
+                'max_social_accounts' => 99,
+                'max_wordpress_sites' => 99,
+                'max_members' => 99,
+                'max_ai_text_credits' => 999,
+            ])->assertStatus(403);
+            $this->actingAs($nonSuperAdmin)->post(route('super-admin.presets.store'), [
+                'platform' => 'instagram',
+                'format' => 'Hack',
+                'width' => 1080,
+                'height' => 1080,
+                'ratio' => '1:1',
+                'media_type' => 'Gambar',
+                'max_size_mb' => 8,
+            ])->assertStatus(403);
+            $this->actingAs($nonSuperAdmin)->patch(route('super-admin.workspaces.toggle', $customerWorkspace))->assertStatus(403);
+            $this->actingAs($nonSuperAdmin)->patch(route('super-admin.workspaces.subscription', $customerWorkspace), [
+                'plan_id' => $proPlan->id,
+                'billing_cycle' => 'monthly',
+            ])->assertStatus(403);
+            $this->actingAs($nonSuperAdmin)->post(route('super-admin.payments.approve', $payment))->assertStatus(403);
+            $this->actingAs($nonSuperAdmin)->post(route('super-admin.payments.reject', $payment))->assertStatus(403);
+            $this->actingAs($nonSuperAdmin)->patch(route('super-admin.billing-settings.update'), [
+                'bank_name' => 'Bank Hack',
+                'account_number' => '000000',
+                'account_holder' => 'Hack',
+                'whatsapp_number' => '6280000',
+                'instructions' => 'Hack',
+            ])->assertStatus(403);
+        }
+    }
+
+    public function test_no_super_admin_menus_labels_or_email_leak_to_members_or_auth_pages(): void
+    {
+        $wsService = app(WorkspaceContextService::class);
+        $wsService->ensureSystemCatalogSeeded();
+
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertDontSee('admin@socialflow.id', false);
+        $this->get('/forgot-password')
+            ->assertStatus(200)
+            ->assertDontSee('admin@socialflow.id', false);
+
+        $superAdmin = User::factory()->superAdmin()->create([
+            'name' => 'Pemilik Platform',
+            'email' => 'owner@socialflow.id',
+        ]);
+        $adminWorkspace = $wsService->createWorkspace($superAdmin, 'Workspace Internal Admin');
+
+        $teamAdmin = User::factory()->create(['role' => 'Admin']);
+        WorkspaceMember::create([
+            'workspace_id' => $adminWorkspace->id,
+            'user_id' => $teamAdmin->id,
+            'role' => 'Admin',
+            'status' => 'Aktif',
+            'last_active_at' => now(),
+        ]);
+
+        $customerOwner = User::factory()->create([
+            'role' => 'Workspace Owner',
+            'email' => 'pelanggan@toko.id',
+            'password' => 'password123',
+        ]);
+        $wsService->createWorkspace($customerOwner, 'Workspace Rahasia Pelanggan');
+
+        $memberRoutes = [
+            '/dashboard',
+            '/studio',
+            '/media',
+            '/calendar',
+            '/social-accounts',
+            '/wordpress-sites',
+            '/whatsapp-status',
+            '/team',
+            '/subscription',
+            '/settings',
+        ];
+
+        $forbiddenLeaks = [
+            'Panel Super Admin',
+            'Mode Workspace',
+            'Super Admin Console',
+            'Super Admin (Owner)',
+            '/super-admin',
+        ];
+
+        foreach ([$customerOwner, $teamAdmin] as $member) {
+            foreach ($memberRoutes as $uri) {
+                $response = $this->actingAs($member)->get($uri)->assertStatus(200);
+                foreach ($forbiddenLeaks as $leak) {
+                    $response->assertDontSee($leak, false);
+                }
+            }
+        }
+
+        // Guest hitting /super-admin then logging in as regular member must land on /dashboard, not /super-admin
+        auth()->logout();
+        $this->get('/super-admin')->assertRedirect(route('login'));
+        $this->post('/login', [
+            'email' => 'pelanggan@toko.id',
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+
+        // Super Admin can switch seamlessly in 1 login and only sees their own workspaces
+        $this->actingAs($superAdmin)
+            ->get(route('super-admin'))
+            ->assertStatus(200)
+            ->assertSee('Mode Workspace', false)
+            ->assertSee('Preview', false);
+
+        $this->actingAs($superAdmin)
+            ->get(route('dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Panel Super Admin', false)
+            ->assertSee('Workspace Internal Admin', false)
+            ->assertDontSee('Workspace Rahasia Pelanggan', false);
     }
 }
