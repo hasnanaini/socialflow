@@ -10,7 +10,7 @@ class EnsureSuperAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() || $request->user()->role !== 'Super Admin') {
+        if (! $request->user()?->isSuperAdmin()) {
             abort(403, 'Halaman ini hanya dapat diakses oleh Super Admin platform.');
         }
 

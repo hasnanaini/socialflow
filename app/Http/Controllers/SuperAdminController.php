@@ -188,7 +188,9 @@ class SuperAdminController extends Controller
             "Super Admin mengubah status workspace menjadi {$statusLabel}."
         );
 
-        return redirect()->route('super-admin')->with('status', "Status workspace \"{$workspace->name}\" diubah menjadi {$statusLabel}.");
+        return redirect()->route('super-admin')
+            ->with('admin_tab', 'workspaces')
+            ->with('status', "Status workspace \"{$workspace->name}\" diubah menjadi {$statusLabel}.");
     }
 
     public function updateWorkspaceSubscription(Request $request, Workspace $workspace): RedirectResponse
@@ -257,7 +259,9 @@ class SuperAdminController extends Controller
             "Mengatur paket {$plan->name} ({$cycle}) oleh Super Admin."
         );
 
-        return redirect()->route('super-admin')->with('status', "Paket workspace \"{$workspace->name}\" berhasil diperbarui ke {$plan->name}.");
+        return redirect()->route('super-admin')
+            ->with('admin_tab', 'workspaces')
+            ->with('status', "Paket workspace \"{$workspace->name}\" berhasil diperbarui ke {$plan->name}.");
     }
 
     public function approvePayment(Request $request, Payment $payment): RedirectResponse
@@ -314,7 +318,9 @@ class SuperAdminController extends Controller
             );
         }
 
-        return redirect()->route('super-admin')->with('status', "Invoice {$payment->invoice_number} disetujui dan paket {$targetPlan->name} telah diaktifkan.");
+        return redirect()->route('super-admin')
+            ->with('admin_tab', 'payments')
+            ->with('status', "Invoice {$payment->invoice_number} disetujui dan paket {$targetPlan->name} telah diaktifkan.");
     }
 
     public function rejectPayment(Request $request, Payment $payment): RedirectResponse
@@ -350,7 +356,9 @@ class SuperAdminController extends Controller
             );
         }
 
-        return redirect()->route('super-admin')->with('status', "Invoice {$payment->invoice_number} ditandai sebagai Ditolak.");
+        return redirect()->route('super-admin')
+            ->with('admin_tab', 'payments')
+            ->with('status', "Invoice {$payment->invoice_number} ditandai sebagai Ditolak.");
     }
 
     public function updateBillingSettings(Request $request): RedirectResponse
@@ -386,7 +394,9 @@ class SuperAdminController extends Controller
             PlatformSetting::setValue('billing_qris_path', $path);
         }
 
-        return redirect()->route('super-admin')->with('status', 'Pengaturan rekening transfer & QRIS berhasil disimpan.');
+        return redirect()->route('super-admin')
+            ->with('admin_tab', 'billing')
+            ->with('status', 'Pengaturan rekening transfer & QRIS berhasil disimpan.');
     }
 
     public function updatePlan(Request $request, Plan $plan): RedirectResponse
@@ -404,7 +414,9 @@ class SuperAdminController extends Controller
 
         $plan->update($validated);
 
-        return redirect()->route('super-admin')->with('status', "Batas kuota paket {$plan->name} berhasil diperbarui.");
+        return redirect()->route('super-admin')
+            ->with('admin_tab', 'plans')
+            ->with('status', "Batas kuota paket {$plan->name} berhasil diperbarui.");
     }
 
     public function storePreset(Request $request): RedirectResponse
@@ -435,6 +447,8 @@ class SuperAdminController extends Controller
             'is_active' => true,
         ]);
 
-        return redirect()->route('super-admin')->with('status', 'Preset ukuran platform baru berhasil ditambahkan.');
+        return redirect()->route('super-admin')
+            ->with('admin_tab', 'presets')
+            ->with('status', 'Preset ukuran platform baru berhasil ditambahkan.');
     }
 }

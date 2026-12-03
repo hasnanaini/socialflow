@@ -56,11 +56,24 @@ class TeamController extends Controller
             ->values()
             ->all();
 
+        $isSuperAdmin = $request->user()->isSuperAdmin();
+
         $roleMatrix = collect(SocialFlowPrototypeData::roleMatrix())
-            ->map(function (array $row): array {
-                if ($row['role'] === 'Workspace Owner') {
-                    $row['role'] = 'Super Admin';
-                    $row['desc'] = 'Pemilik workspace sekaligus Super Admin platform dengan kendali penuh atas seluruh fitur, tim, langganan, dan pengaturan SaaS.';
+            ->map(function (array $row) use ($isSuperAdmin): array {
+                if (in_array($row['role'], ['Super Admin', 'Workspace Owner'], true)) {
+                    if ($isSuperAdmin) {
+                        $row['role'] = 'Super Admin';
+                        $row['desc'] = 'Pemilik workspace sekaligus Super Admin platform dengan kendali penuh atas seluruh fitur, tim, langganan, dan pengaturan SaaS.';
+                    } else {
+                        $row['role'] = 'Pemilik Workspace';
+                        $row['desc'] = 'Pemilik workspace dengan kendali penuh atas seluruh anggota, saluran, dan langganan workspace ini.';
+                        $row['perms'] = [
+                            'Kelola Workspace & Billing',
+                            'Hubungkan Sosial Media & WordPress',
+                            'Undang & Ubah Role Anggota',
+                            'Buat, Edit, Jadwalkan & Publikasikan Konten',
+                        ];
+                    }
                 }
 
                 return $row;

@@ -26,12 +26,29 @@ class AuthenticationFlowTest extends TestCase
             'remember' => '1',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('super-admin'));
         $this->assertAuthenticated();
         $this->assertSame('admin@socialflow.id', auth()->user()->email);
         $this->assertSame('Super Admin', auth()->user()->role);
 
         $this->get(route('super-admin'))->assertStatus(200);
+        $this->get(route('dashboard'))->assertStatus(200);
+    }
+
+    public function test_workspace_owner_login_redirects_to_dashboard_and_blocks_super_admin(): void
+    {
+        $owner = User::factory()->create([
+            'email' => 'member@toko.id',
+            'password' => 'password123',
+        ]);
+
+        $this->post('/login', [
+            'email' => 'member@toko.id',
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertSame('Workspace Owner', $owner->role);
+        $this->get(route('super-admin'))->assertStatus(403);
     }
 
     public function test_invalid_credentials_fail_with_indonesian_error(): void

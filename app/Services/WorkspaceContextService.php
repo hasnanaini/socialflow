@@ -101,7 +101,7 @@ class WorkspaceContextService
         WorkspaceMember::create([
             'workspace_id' => $workspace->id,
             'user_id' => $user->id,
-            'role' => $user->role ?: 'Super Admin',
+            'role' => $user->isSuperAdmin() ? 'Super Admin' : 'Workspace Owner',
             'status' => 'Aktif',
             'last_active_at' => now(),
         ]);

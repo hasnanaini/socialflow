@@ -17,7 +17,7 @@ class EnsureWorkspaceActive
     {
         $user = $request->user();
 
-        if ($user && $user->role !== 'Super Admin') {
+        if ($user && ! $user->isSuperAdmin()) {
             $workspace = $this->workspaceContext->resolveForUser($user);
 
             if (! $workspace->is_active) {

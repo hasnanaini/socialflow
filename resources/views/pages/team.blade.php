@@ -43,6 +43,8 @@
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     @if ($m['role'] === 'Super Admin')
                                         <span class="rounded-md bg-[#8264AD] px-2.5 py-1 text-[11px] font-semibold text-white">Super Admin (Owner)</span>
+                                    @elseif ($m['role'] === 'Workspace Owner')
+                                        <span class="rounded-md bg-[#8264AD] px-2.5 py-1 text-[11px] font-semibold text-white">Pemilik Workspace (Owner)</span>
                                     @else
                                         <form method="POST" action="{{ $m['update_url'] }}">
                                             @csrf
@@ -58,7 +60,7 @@
                                 <td class="px-4 py-3 whitespace-nowrap"><x-ui.status-badge :status="$m['status']" /></td>
                                 <td class="px-4 py-3 whitespace-nowrap text-[#7B7285]">{{ $m['last_active'] }}</td>
                                 <td class="px-5 py-3 text-right whitespace-nowrap">
-                                    @if ($m['role'] !== 'Super Admin')
+                                    @if (! in_array($m['role'], ['Super Admin', 'Workspace Owner'], true))
                                         <form method="POST" action="{{ $m['destroy_url'] }}" onsubmit="return confirm('Hapus {{ $m['name'] }} dari workspace?');">
                                             @csrf
                                             @method('DELETE')

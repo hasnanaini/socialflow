@@ -16,9 +16,13 @@ use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return auth()->check()
-        ? redirect()->route('dashboard')
-        : redirect()->route('login');
+    if (! auth()->check()) {
+        return redirect()->route('login');
+    }
+
+    return auth()->user()->isSuperAdmin()
+        ? redirect()->route('super-admin')
+        : redirect()->route('dashboard');
 });
 
 Route::middleware('guest')->controller(AuthController::class)->group(function () {

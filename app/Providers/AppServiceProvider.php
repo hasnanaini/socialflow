@@ -47,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
                     'timezone_label' => $ws->timezoneLabel(),
                     'members_count' => $ws->members_count,
                     'accounts_count' => $ws->social_accounts_count,
-                    'role' => $ws->pivot->role ?? $user->role ?? 'Super Admin',
+                    'role' => $ws->pivot->role ?? $user->role ?? 'Workspace Owner',
                 ])
                 ->values()
                 ->all();
@@ -64,7 +64,7 @@ class AppServiceProvider extends ServiceProvider
                 'timezone_label' => $activeWorkspace->timezoneLabel(),
                 'members_count' => $activeWorkspace->members()->count(),
                 'accounts_count' => $activeWorkspace->socialAccounts()->count(),
-                'role' => $user->role ?? 'Super Admin',
+                'role' => $user->role ?? 'Workspace Owner',
             ];
 
             $notifications = WorkspaceNotification::forWorkspace($activeWorkspace->id)
@@ -89,7 +89,7 @@ class AppServiceProvider extends ServiceProvider
                 ->whereIn('status', ['Scheduled Reminder', 'Reminder Sent'])
                 ->count();
 
-            $pendingPaymentsCount = $user->role === 'Super Admin'
+            $pendingPaymentsCount = $user->isSuperAdmin()
                 ? Payment::query()->where('status', 'Menunggu Verifikasi')->count()
                 : 0;
 

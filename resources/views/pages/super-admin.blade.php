@@ -13,16 +13,21 @@
     $inactiveCount = $inactiveWorkspacesCount ?? 0;
     $revenueFormatted = $monthlyPaidRevenueFormatted ?? 'Rp 0';
     $cronStatus = $cronLastHeartbeat ?? 'Belum pernah dijalankan';
+    $allowedTabs = ['overview', 'payments', 'workspaces', 'billing', 'plans', 'presets', 'ai', 'logs'];
+    $requestedTab = session('admin_tab') ?? request()->query('tab');
+    $initialTab = in_array($requestedTab, $allowedTabs, true)
+        ? $requestedTab
+        : ($pendingPayments > 0 ? 'payments' : 'overview');
 @endphp
 
-<x-layouts.app
+<x-layouts.super-admin
     title="Panel Super Admin"
     subtitle="Kontrol pemilik platform SaaS: verifikasi pembayaran manual, aktivasi workspace pelanggan, rekening/QRIS, batas kuota, &amp; cron."
-    active="super-admin"
+    :pending-payments-count="$pendingPayments"
+    :initial-tab="$initialTab"
 >
     <div
         x-data="{
-            adminTab: @js($pendingPayments > 0 ? 'payments' : 'overview'),
             addPresetModal: false,
             editWorkspaceModal: false,
             editWs: { id: '', name: '', plan_id: '', billing_cycle: 'monthly', is_active: true, action_url: '' },
@@ -40,40 +45,6 @@
         }"
         class="space-y-5"
     >
-        {{-- Top Role Banner --}}
-        <div class="sf-card flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-[#8264AD] p-4">
-            <div class="flex flex-wrap items-center gap-2.5">
-                <span class="rounded-md bg-[#8264AD] px-2 py-0.5 text-[11px] font-bold text-white">SUPER ADMIN (OWNER)</span>
-                <p class="text-xs text-[#2D2935]">Pusat kontrol produk SocialFlow: verifikasi transfer manual, aktif/nonaktifkan pelanggan, atur rekening/QRIS, dan pantau cron.</p>
-            </div>
-            <a href="{{ route('dashboard') }}" class="text-xs font-semibold text-[#8264AD] hover:underline">Kembali ke Beranda →</a>
-        </div>
-
-        {{-- Navigation Tabs --}}
-        <div class="sf-card inline-flex flex-wrap gap-1 p-1.5">
-            @foreach ([
-                'overview' => 'Ringkasan SaaS',
-                'payments' => 'Verifikasi Pembayaran',
-                'workspaces' => 'Workspace & Pelanggan',
-                'billing' => 'Rekening & QRIS',
-                'plans' => 'Batas Paket Langganan',
-                'presets' => '12 Preset Platform & API',
-                'ai' => 'Otak AI & Kredit',
-                'logs' => 'Log Sistem & Cron',
-            ] as $k => $lbl)
-                <button
-                    type="button"
-                    @click="adminTab = '{{ $k }}'"
-                    :class="adminTab === '{{ $k }}' ? 'bg-[#8264AD] text-white' : 'text-[#7B7285] hover:bg-[#F5F3F8]'"
-                    class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer"
-                >
-                    <span>{{ $lbl }}</span>
-                    @if ($k === 'payments' && $pendingPayments > 0)
-                        <span class="rounded-full bg-[#F06930] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">{{ $pendingPayments }}</span>
-                    @endif
-                </button>
-            @endforeach
-        </div>
 
         {{-- Overview --}}
         <div x-show="adminTab === 'overview'" class="space-y-4">
@@ -503,4 +474,4 @@
             </form>
         </x-ui.modal>
     </div>
-</x-layouts.app>
+</x-layouts.super-admin>

@@ -59,6 +59,7 @@ class FrontendUiRoutesTest extends TestCase
     public function test_optional_ai_assist_controls_render_cleanly(): void
     {
         $user = User::factory()->create();
+        $superAdmin = User::factory()->superAdmin()->create();
 
         $this->actingAs($user)->get('/studio')
             ->assertStatus(200)
@@ -75,6 +76,9 @@ class FrontendUiRoutesTest extends TestCase
             ->assertSee('Asisten AI (Opsional)', false);
 
         $this->actingAs($user)->get('/super-admin')
+            ->assertStatus(403);
+
+        $this->actingAs($superAdmin)->get('/super-admin')
             ->assertStatus(200)
             ->assertSee('Otak AI &amp; Kredit', false);
     }

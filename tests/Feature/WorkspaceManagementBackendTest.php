@@ -103,6 +103,7 @@ class WorkspaceManagementBackendTest extends TestCase
     public function test_team_invitation_and_subscription_plan_change_persist(): void
     {
         $user = User::factory()->create();
+        $superAdmin = User::factory()->superAdmin()->create();
         $workspace = app(WorkspaceContextService::class)->resolveForUser($user);
 
         $this->actingAs($user)->post(route('team.invitations.store'), [
@@ -130,7 +131,7 @@ class WorkspaceManagementBackendTest extends TestCase
 
         $this->assertSame('Agency (Tahunan)', $payment->plan_name);
 
-        $this->actingAs($user)
+        $this->actingAs($superAdmin)
             ->post(route('super-admin.payments.approve', $payment))
             ->assertRedirect(route('super-admin'));
 

@@ -25,8 +25,13 @@ class User extends Authenticatable
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'role' => 'Super Admin',
+        'role' => 'Workspace Owner',
     ];
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'Super Admin';
+    }
 
     /**
      * Get the attributes that should be cast.

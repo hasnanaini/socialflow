@@ -215,4 +215,50 @@ class ManualActivationAndSuperAdminTest extends TestCase
             ->get(route('billing.qris'))
             ->assertStatus(200);
     }
+
+    public function test_default_factory_user_is_workspace_owner_and_cannot_access_super_admin_routes(): void
+    {
+        $member = User::factory()->create();
+
+        $this->assertSame('Workspace Owner', $member->role);
+        $this->assertFalse($member->isSuperAdmin());
+
+        $this->actingAs($member)->get(route('super-admin'))->assertStatus(403);
+        $this->actingAs($member)->patch(route('super-admin.billing-settings.update'), [
+            'bank_name' => 'Bank Hack',
+            'account_number' => '000000',
+            'account_holder' => 'Hack',
+            'whatsapp_number' => '6280000',
+            'instructions' => 'Hack',
+        ])->assertStatus(403);
+
+        $this->actingAs($member)->get(route('dashboard'))
+            ->assertStatus(200)
+            ->assertDontSee('Panel Super Admin', false);
+    }
+
+    public function test_super_admin_uses_dedicated_console_layout_without_member_sidebar_and_team_hides_super_admin_for_members(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $member = User::factory()->create();
+
+        $this->actingAs($superAdmin)
+            ->get(route('super-admin'))
+            ->assertStatus(200)
+            ->assertSee('Super Admin Console', false)
+            ->assertSee('Mode Workspace', false)
+            ->assertSee('Ringkasan SaaS', false)
+            ->assertSee('Verifikasi Pembayaran', false)
+            ->assertDontSee('Buat Konten', false)
+            ->assertDontSee('Galeri Media', false)
+            ->assertDontSee('Status WhatsApp', false)
+            ->assertDontSee('Pilih Workspace', false)
+            ->assertDontSee('Buat Workspace Baru', false);
+
+        $this->actingAs($member)
+            ->get(route('team'))
+            ->assertStatus(200)
+            ->assertSee('Pemilik Workspace (Owner)', false)
+            ->assertDontSee('Super Admin', false);
+    }
 }

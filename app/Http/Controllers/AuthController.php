@@ -51,7 +51,9 @@ class AuthController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        $defaultRoute = $request->user()?->isSuperAdmin() ? route('super-admin') : route('dashboard');
+
+        return redirect()->intended($defaultRoute);
     }
 
     public function showRegister(): View

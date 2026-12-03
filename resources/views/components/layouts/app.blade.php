@@ -10,10 +10,10 @@
         ? [
             'name' => $authUser->name,
             'email' => $authUser->email,
-            'role' => $authUser->role ?? 'Super Admin',
+            'role' => $authUser->role ?? 'Workspace Owner',
             'initials' => method_exists($authUser, 'initials') ? $authUser->initials() : 'SF',
         ]
-        : ['name' => 'Admin SocialFlow', 'email' => 'admin@socialflow.id', 'role' => 'Super Admin', 'initials' => 'AS'];
+        : ['name' => 'Admin SocialFlow', 'email' => 'admin@socialflow.id', 'role' => 'Member', 'initials' => 'AS'];
 
     $workspaces = $userWorkspacesData ?? [
         $activeWorkspaceData ?? [
@@ -292,7 +292,7 @@
                     <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2-2.4 3.3m0 3h.01"/></svg>
                     Panduan Pemula
                 </button>
-                @if ($user['role'] === 'Super Admin')
+                @if ($authUser?->isSuperAdmin())
                     <a
                         href="{{ route('super-admin') }}"
                         class="flex items-center justify-between rounded-lg px-3 py-1.5 text-xs transition {{ $active === 'super-admin' ? 'bg-white text-[#5B4082] font-semibold' : 'bg-[#5B4082]/65 font-semibold text-white hover:bg-[#5B4082]' }}"
