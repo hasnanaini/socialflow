@@ -3,7 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 class PlatformSetting extends Model
 {
@@ -30,6 +33,58 @@ class PlatformSetting extends Model
             ['key' => $key],
             ['value' => $value]
         );
+    }
+
+    public static function setEncryptedValue(string $key, ?string $value): void
+    {
+        if ($value === null || $value === '') {
+            static::setValue($key, null);
+
+            return;
+        }
+
+        static::setValue($key, Crypt::encryptString($value));
+    }
+
+    public static function getEncryptedValue(string $key, ?string $default = null): ?string
+    {
+        $raw = static::getValue($key);
+
+        if ($raw === null || $raw === '') {
+            return $default;
+        }
+
+        try {
+            return Crypt::decryptString($raw);
+        } catch (Throwable) {
+            return $default;
+        }
+    }
+
+    /**
+     * @return array{
+     *     app_id: string,
+     *     app_secret: string,
+     *     graph_version: string,
+     *     configured: bool,
+     *     secret_masked: ?string,
+     *     redirect_uri: string
+     * }
+     */
+    public static function metaConfig(): array
+    {
+        $appId = (string) (static::getValue('meta_app_id') ?? config('services.meta.app_id') ?? '');
+        $appSecret = (string) (static::getEncryptedValue('meta_app_secret') ?? config('services.meta.app_secret') ?? '');
+        $graphVersion = (string) (static::getValue('meta_graph_version') ?? config('services.meta.graph_version', 'v22.0'));
+
+        return [
+            'app_id' => $appId,
+            'app_secret' => $appSecret,
+            'graph_version' => $graphVersion !== '' ? $graphVersion : 'v22.0',
+            'configured' => $appId !== '' && $appSecret !== '',
+            'secret_masked' => $appSecret !== '' ? '••••••••'.substr($appSecret, -4) : null,
+            'redirect_uri' => Route::has('oauth.meta.callback') ? route('oauth.meta.callback') : url('/oauth/meta/callback'),
+        ];
     }
 
     /**

@@ -5,6 +5,7 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ContentStudioController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MediaLibraryController;
+use App\Http\Controllers\MetaOAuthController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SocialAccountController;
 use App\Http\Controllers\SubscriptionController;
@@ -24,6 +25,10 @@ Route::get('/', function () {
         ? redirect()->route('super-admin')
         : redirect()->route('dashboard');
 });
+
+Route::get('/media-publish/{mediaFile}', [MediaLibraryController::class, 'signedPublicMedia'])
+    ->name('media.signed-publish')
+    ->middleware('signed');
 
 Route::middleware('guest')->controller(AuthController::class)->group(function () {
     Route::get('/login', 'showLogin')->name('login');
@@ -76,6 +81,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/social-accounts/{socialAccount}/refresh', [SocialAccountController::class, 'refresh'])->name('social-accounts.refresh');
         Route::delete('/social-accounts/{socialAccount}', [SocialAccountController::class, 'destroy'])->name('social-accounts.destroy');
 
+        // Meta OAuth 2.0 (Instagram Business & Facebook Page)
+        Route::get('/oauth/meta/redirect/{platform}', [MetaOAuthController::class, 'redirect'])
+            ->whereIn('platform', ['instagram', 'facebook'])
+            ->name('oauth.meta.redirect');
+        Route::get('/oauth/meta/callback', [MetaOAuthController::class, 'callback'])
+            ->name('oauth.meta.callback');
+
         // WordPress Sites
         Route::get('/wordpress-sites', [WordPressSiteController::class, 'index'])->name('wordpress-sites');
         Route::post('/wordpress-sites', [WordPressSiteController::class, 'store'])->name('wordpress-sites.store');
@@ -111,5 +123,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/super-admin/payments/{payment}/approve', [SuperAdminController::class, 'approvePayment'])->name('super-admin.payments.approve');
         Route::post('/super-admin/payments/{payment}/reject', [SuperAdminController::class, 'rejectPayment'])->name('super-admin.payments.reject');
         Route::patch('/super-admin/billing-settings', [SuperAdminController::class, 'updateBillingSettings'])->name('super-admin.billing-settings.update');
+        Route::patch('/super-admin/meta-settings', [SuperAdminController::class, 'updateMetaSettings'])->name('super-admin.meta-settings.update');
     });
 });

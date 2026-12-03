@@ -74,7 +74,12 @@
                         </div>
 
                         <div>
-                            <p class="break-words text-sm font-bold text-[#2D2935]">{{ $acc['handle'] }}</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class="break-words text-sm font-bold text-[#2D2935]">{{ $acc['handle'] }}</p>
+                                @if (! ($acc['is_real_oauth'] ?? false) && in_array($acc['platform'], ['instagram', 'facebook'], true))
+                                    <span class="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]">Belum OAuth Nyata</span>
+                                @endif
+                            </div>
                             <p class="text-xs text-[#7B7285]">{{ $acc['account_type'] }}</p>
                         </div>
 
@@ -87,12 +92,18 @@
                             @if (! $acc['api_ready'])
                                 <span class="rounded-lg bg-[#F5F3F8] px-2.5 py-1.5 text-xs font-medium text-[#7B7285]">Belum Tersedia (Menunggu Izin Platform)</span>
                             @else
-                                <form method="POST" action="{{ $acc['refresh_url'] }}">
-                                    @csrf
-                                    <button type="submit" class="{{ in_array($acc['status'], ['needs_reauth', 'expiring'], true) ? 'sf-btn-primary' : 'sf-btn-outline' }}">
-                                        {{ in_array($acc['status'], ['needs_reauth', 'expiring'], true) ? 'Sambungkan Ulang' : 'Perbarui Izin' }}
-                                    </button>
-                                </form>
+                                @if (! empty($acc['oauth_reconnect_url']))
+                                    <a href="{{ $acc['oauth_reconnect_url'] }}" class="{{ (in_array($acc['status'], ['needs_reauth', 'expiring'], true) || ! ($acc['is_real_oauth'] ?? false)) ? 'sf-btn-primary' : 'sf-btn-outline' }}">
+                                        {{ (in_array($acc['status'], ['needs_reauth', 'expiring'], true) || ! ($acc['is_real_oauth'] ?? false)) ? 'Hubungkan via OAuth Meta' : 'Perbarui Izin OAuth' }}
+                                    </a>
+                                @else
+                                    <form method="POST" action="{{ $acc['refresh_url'] }}">
+                                        @csrf
+                                        <button type="submit" class="{{ in_array($acc['status'], ['needs_reauth', 'expiring'], true) ? 'sf-btn-primary' : 'sf-btn-outline' }}">
+                                            {{ in_array($acc['status'], ['needs_reauth', 'expiring'], true) ? 'Sambungkan Ulang' : 'Perbarui Izin' }}
+                                        </button>
+                                    </form>
+                                @endif
                                 <form method="POST" action="{{ $acc['destroy_url'] }}" onsubmit="return confirm('Putuskan koneksi akun {{ $acc['handle'] }}?');">
                                     @csrf
                                     @method('DELETE')
@@ -121,7 +132,13 @@
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <x-ui.platform-badge :platform="$conn['platform']" :label="$conn['name']" />
-                                @if ($conn['api_active'])
+                                @if (($conn['oauth_mode'] ?? 'manual') === 'meta')
+                                    @if ($conn['oauth_configured'] ?? false)
+                                        <span class="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">OAuth Meta Aktif</span>
+                                    @else
+                                        <span class="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#B45309]">Perlu App ID Meta</span>
+                                    @endif
+                                @elseif ($conn['api_active'])
                                     <span class="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">Siap OAuth</span>
                                 @else
                                     <span class="rounded-full bg-[#F5F3F8] px-2 py-0.5 text-[10px] font-bold text-[#7B7285] ring-1 ring-[#DED6EC]">Belum Aktif</span>
@@ -130,8 +147,30 @@
                             <p class="mt-2.5 text-[11px] font-semibold text-[#5B4082]">{{ $conn['auth_method'] }}</p>
                             <p class="mt-1 text-xs leading-relaxed text-[#7B7285]">{{ $conn['note'] }}</p>
                         </div>
-                        <div class="flex justify-end pt-1">
-                            @if ($conn['api_active'])
+                        <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                            @if (($conn['oauth_mode'] ?? 'manual') === 'meta')
+                                @if (! ($conn['oauth_configured'] ?? false))
+                                    @if (auth()->user()?->isSuperAdmin())
+                                        <a
+                                            href="{{ route('super-admin', ['tab' => 'presets']) }}"
+                                            class="sf-btn-tonal"
+                                        >Atur Meta App ID</a>
+                                    @else
+                                        <span class="rounded-lg border border-dashed border-[#DED6EC] bg-[#F5F3F8] px-2.5 py-1.5 text-[11px] font-semibold text-[#7B7285]">Menunggu Setup Admin</span>
+                                    @endif
+                                @elseif ($quotaReached)
+                                    <button
+                                        type="button"
+                                        @click="showToast('Kuota akun media sosial paket {{ $planLabel }} ({{ $limitCount }} akun) sudah penuh.')"
+                                        class="sf-btn-outline text-[#DC2626]"
+                                    >Kuota Penuh</button>
+                                @else
+                                    <a
+                                        href="{{ $conn['oauth_url'] }}"
+                                        class="sf-btn-primary"
+                                    >+ Hubungkan {{ $conn['name'] }} (OAuth)</a>
+                                @endif
+                            @elseif ($conn['api_active'])
                                 @if ($quotaReached)
                                     <button
                                         type="button"

@@ -327,6 +327,11 @@ class ManualActivationAndSuperAdminTest extends TestCase
                 'whatsapp_number' => '6280000',
                 'instructions' => 'Hack',
             ])->assertStatus(403);
+            $this->actingAs($nonSuperAdmin)->patch(route('super-admin.meta-settings.update'), [
+                'meta_app_id' => '999999999',
+                'meta_app_secret' => 'hacked-secret',
+                'meta_graph_version' => 'v22.0',
+            ])->assertStatus(403);
         }
     }
 

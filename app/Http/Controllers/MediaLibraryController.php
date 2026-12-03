@@ -149,6 +149,21 @@ class MediaLibraryController extends Controller
         abort(404, 'File pratinjau belum tersedia di penyimpanan lokal.');
     }
 
+    public function signedPublicMedia(Request $request, MediaFile $mediaFile): Response
+    {
+        abort_unless($request->hasValidSignature(), 403);
+
+        if ($mediaFile->file_path && Storage::disk($mediaFile->disk)->exists($mediaFile->file_path)) {
+            return Storage::disk($mediaFile->disk)->response(
+                $mediaFile->file_path,
+                $mediaFile->original_name,
+                ['Content-Type' => $mediaFile->mime_type ?: 'application/octet-stream']
+            );
+        }
+
+        abort(404, 'File media tidak ditemukan.');
+    }
+
     public function destroy(Request $request, MediaFile $mediaFile): RedirectResponse
     {
         $workspace = $this->workspaceContext->resolveForUser($request->user());

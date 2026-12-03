@@ -288,8 +288,93 @@
             @endforeach
         </div>
 
-        {{-- 12 Platform Presets --}}
+        {{-- 12 Platform Presets & Meta Developer API --}}
         <div x-show="adminTab === 'presets'" x-cloak class="space-y-5">
+            {{-- Meta Developer API Settings (Instagram & Facebook OAuth) --}}
+            @php
+                $meta = $metaConfig ?? ['app_id' => '', 'secret_masked' => null, 'graph_version' => 'v22.0', 'configured' => false, 'redirect_uri' => route('oauth.meta.callback')];
+            @endphp
+            <div class="sf-card p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-[#2D2935]">Integrasi Meta Developer API (Instagram &amp; Facebook OAuth)</h2>
+                        <p class="text-xs text-[#7B7285]">Masukkan App ID dan App Secret dari Meta for Developers agar seluruh workspace bisa login OAuth resmi &amp; auto-post ke Instagram/Facebook.</p>
+                    </div>
+                    @if ($meta['configured'])
+                        <span class="rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#16A34A]">Aktif &amp; Siap OAuth</span>
+                    @else
+                        <span class="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-bold text-[#B45309]">Belum Dikonfigurasi</span>
+                    @endif
+                </div>
+
+                <div class="rounded-xl border border-[#DED6EC] bg-[#F5F3F8]/70 p-3.5 text-xs space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold text-[#5B4082]">Valid OAuth Redirect URI (salin ke Meta Developer → Facebook Login → Settings):</span>
+                        <button
+                            type="button"
+                            @click="navigator.clipboard?.writeText(@js($meta['redirect_uri'])); showToast('Redirect URI disalin ke clipboard.')"
+                            class="sf-btn-sm"
+                        >Salin URI</button>
+                    </div>
+                    <code class="block break-all rounded-lg border border-[#DED6EC] bg-white px-3 py-2 font-mono text-[11px] text-[#2D2935]">{{ $meta['redirect_uri'] }}</code>
+                </div>
+
+                <form method="POST" action="{{ route('super-admin.meta-settings.update') }}" class="space-y-3.5 text-xs">
+                    @csrf
+                    @method('PATCH')
+                    <div class="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+                        <div>
+                            <label class="mb-1 block font-semibold text-[#2D2935]">Meta App ID</label>
+                            <input
+                                type="text"
+                                name="meta_app_id"
+                                value="{{ old('meta_app_id', $meta['app_id']) }}"
+                                placeholder="Contoh: 123456789012345"
+                                class="sf-input"
+                            >
+                        </div>
+                        <div>
+                            <label class="mb-1 block font-semibold text-[#2D2935]">
+                                Meta App Secret
+                                @if ($meta['secret_masked'])
+                                    <span class="font-normal text-[#16A34A]">(Tersimpan: {{ $meta['secret_masked'] }})</span>
+                                @endif
+                            </label>
+                            <input
+                                type="password"
+                                name="meta_app_secret"
+                                autocomplete="new-password"
+                                placeholder="{{ $meta['secret_masked'] ? 'Kosongkan jika tidak mengubah secret' : 'Masukkan App Secret dari Meta' }}"
+                                class="sf-input"
+                            >
+                        </div>
+                        <div>
+                            <label class="mb-1 block font-semibold text-[#2D2935]">Versi Graph API</label>
+                            <input
+                                type="text"
+                                name="meta_graph_version"
+                                value="{{ old('meta_graph_version', $meta['graph_version']) }}"
+                                required
+                                placeholder="v22.0"
+                                class="sf-input font-mono"
+                            >
+                        </div>
+                    </div>
+
+                    @if ($meta['secret_masked'])
+                        <label class="inline-flex items-center gap-2 text-[#DC2626] cursor-pointer">
+                            <input type="checkbox" name="clear_meta_secret" value="1">
+                            <span>Hapus App Secret tersimpan</span>
+                        </label>
+                    @endif
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <p class="text-[11px] text-[#7B7285]">App Secret dienkripsi di database. Domain aplikasi (`APP_URL`) wajib memakai HTTPS publik agar Meta dapat menarik media saat auto-post.</p>
+                        <button type="submit" class="sf-btn-primary">Simpan Kredensial Meta</button>
+                    </div>
+                </form>
+            </div>
+
             <div class="sf-card overflow-hidden">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DED6EC]/70 px-5 py-4">
                     <div>

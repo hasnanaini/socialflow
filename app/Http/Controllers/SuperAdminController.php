@@ -161,6 +161,7 @@ class SuperAdminController extends Controller
             'recentLogs' => $recentLogs,
             'cronLastHeartbeat' => $cronLastHeartbeat,
             'billingConfig' => PlatformSetting::billingConfig(),
+            'metaConfig' => PlatformSetting::metaConfig(),
         ]);
     }
 
@@ -397,6 +398,32 @@ class SuperAdminController extends Controller
         return redirect()->route('super-admin')
             ->with('admin_tab', 'billing')
             ->with('status', 'Pengaturan rekening transfer & QRIS berhasil disimpan.');
+    }
+
+    public function updateMetaSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'meta_app_id' => ['nullable', 'string', 'max:120'],
+            'meta_app_secret' => ['nullable', 'string', 'max:255'],
+            'meta_graph_version' => ['required', 'string', 'regex:/^v\d+\.\d+$/'],
+            'clear_meta_secret' => ['nullable', 'boolean'],
+        ], [
+            'meta_graph_version.regex' => 'Format versi Graph API harus seperti v22.0.',
+        ]);
+
+        $appId = trim((string) ($validated['meta_app_id'] ?? ''));
+        PlatformSetting::setValue('meta_app_id', $appId !== '' ? $appId : null);
+        PlatformSetting::setValue('meta_graph_version', trim($validated['meta_graph_version']));
+
+        if ($request->boolean('clear_meta_secret')) {
+            PlatformSetting::setEncryptedValue('meta_app_secret', null);
+        } elseif (! empty($validated['meta_app_secret'])) {
+            PlatformSetting::setEncryptedValue('meta_app_secret', trim($validated['meta_app_secret']));
+        }
+
+        return redirect()->route('super-admin')
+            ->with('admin_tab', 'presets')
+            ->with('status', 'Kredensial Meta Developer API (Instagram & Facebook) berhasil disimpan.');
     }
 
     public function updatePlan(Request $request, Plan $plan): RedirectResponse

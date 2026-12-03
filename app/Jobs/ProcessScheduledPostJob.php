@@ -30,7 +30,7 @@ class ProcessScheduledPostJob implements ShouldQueue
     public function handle(PublisherFactory $publisherFactory): void
     {
         $scheduledPost = ScheduledPost::query()
-            ->with(['post', 'postPlatform.socialAccount', 'postPlatform.wordpressSite'])
+            ->with(['post.mediaFile', 'postPlatform.socialAccount', 'postPlatform.wordpressSite'])
             ->find($this->scheduledPostId);
 
         if (! $scheduledPost) {
