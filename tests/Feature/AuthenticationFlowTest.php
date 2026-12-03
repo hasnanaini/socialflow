@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -47,7 +48,7 @@ class AuthenticationFlowTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_user_can_register_as_super_admin_owner_and_logout(): void
+    public function test_user_can_register_as_workspace_owner_on_free_plan_and_logout(): void
     {
         $registerResponse = $this->post('/register', [
             'name' => 'Sari Wulandari',
@@ -63,8 +64,15 @@ class AuthenticationFlowTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => 'sari@brandbaru.id',
             'workspace_name' => 'Brand Baru ID',
-            'role' => 'Super Admin',
+            'role' => 'Workspace Owner',
         ]);
+
+        $user = User::where('email', 'sari@brandbaru.id')->firstOrFail();
+        $workspace = $user->ownedWorkspaces()->firstOrFail();
+        $this->assertTrue($workspace->is_active);
+        $this->assertSame('free', $workspace->activeSubscription?->plan?->slug);
+
+        $this->get(route('super-admin'))->assertStatus(403);
 
         $logoutResponse = $this->post('/logout');
         $logoutResponse->assertRedirect(route('login'));

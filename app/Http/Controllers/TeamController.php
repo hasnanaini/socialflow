@@ -133,8 +133,8 @@ class TeamController extends Controller
         $workspace = $this->workspaceContext->resolveForUser($request->user());
         abort_if($member->workspace_id !== $workspace->id, 403);
 
-        if ($member->role === 'Super Admin') {
-            return back()->with('error', 'Peran Super Admin (Owner) tidak dapat diturunkan.');
+        if (in_array($member->role, ['Super Admin', 'Workspace Owner'], true)) {
+            return back()->with('error', 'Peran Pemilik Workspace tidak dapat diturunkan.');
         }
 
         $validated = $request->validate([
@@ -158,8 +158,8 @@ class TeamController extends Controller
         $workspace = $this->workspaceContext->resolveForUser($request->user());
         abort_if($member->workspace_id !== $workspace->id, 403);
 
-        if ($member->role === 'Super Admin') {
-            return back()->with('error', 'Super Admin (Owner) tidak dapat dihapus dari workspace.');
+        if (in_array($member->role, ['Super Admin', 'Workspace Owner'], true)) {
+            return back()->with('error', 'Pemilik Workspace tidak dapat dihapus dari workspace.');
         }
 
         $name = $member->user?->name ?? 'Anggota';

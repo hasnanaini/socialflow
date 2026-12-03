@@ -13,7 +13,7 @@
                 default => $status,
             },
         ],
-        'pending', 'scheduled reminder', 'menunggu konfirmasi', 'expiring', 'token segera berakhir', 'perlu cek crop 16:9', 'peringatan teks dekat batas' => [
+        'pending', 'scheduled reminder', 'menunggu konfirmasi', 'menunggu verifikasi', 'expiring', 'token segera berakhir', 'perlu cek crop 16:9', 'peringatan teks dekat batas' => [
             'bg' => 'bg-[#FEF3C7]',
             'text' => 'text-[#B45309]',
             'dot' => 'bg-[#F59E0B]',
@@ -33,7 +33,7 @@
                 default => $status,
             },
         ],
-        'failed', 'gagal', 'needs action', 'perlu autentikasi ulang', 'needs_reauth' => [
+        'failed', 'gagal', 'ditolak', 'nonaktif', 'needs action', 'perlu autentikasi ulang', 'needs_reauth' => [
             'bg' => 'bg-[#FEE2E2]',
             'text' => 'text-[#DC2626]',
             'dot' => 'bg-[#DC2626]',

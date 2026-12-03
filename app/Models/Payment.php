@@ -16,12 +16,23 @@ class Payment extends Model
     {
         return [
             'paid_at' => 'datetime',
+            'reviewed_at' => 'datetime',
         ];
     }
 
     public function subscription(): BelongsTo
     {
         return $this->belongsTo(Subscription::class);
+    }
+
+    public function requestedPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'requested_plan_id');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     public function formattedAmount(): string

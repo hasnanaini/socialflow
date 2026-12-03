@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\PlatformSetting;
 use App\Models\SocialAccount;
 use App\Models\Subscription;
 use App\Models\WordPressSite;
@@ -12,8 +13,10 @@ use App\Services\ActivityLogService;
 use App\Services\WorkspaceContextService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class SubscriptionController extends Controller
 {
@@ -25,9 +28,15 @@ class SubscriptionController extends Controller
     public function index(Request $request): View
     {
         $workspace = $this->workspaceContext->resolveForUser($request->user());
-        $subscription = $workspace->activeSubscription()->with('plan')->first();
+        $subscription = $this->workspaceContext->syncExpiredSubscription($workspace);
         $currentPlan = $subscription?->plan ?? $this->workspaceContext->currentPlan($workspace);
         $usage = $this->workspaceContext->currentUsage($workspace);
+        $billingConfig = PlatformSetting::billingConfig();
+        $pendingPayment = Payment::forWorkspace($workspace->id)
+            ->with('requestedPlan')
+            ->where('status', 'Menunggu Verifikasi')
+            ->latest()
+            ->first();
 
         $workspacesUsed = $request->user()->ownedWorkspaces()->count();
         $workspacesLimit = $currentPlan?->max_workspaces ?? 5;
@@ -59,6 +68,10 @@ class SubscriptionController extends Controller
                 'description' => $p->description,
                 'monthly_price' => $p->formatMonthlyPrice(),
                 'annual_price' => $p->formatAnnualPrice(),
+                'monthly_price_raw' => $p->monthly_price,
+                'annual_price_raw' => $p->annual_price,
+                'annual_total_raw' => $p->annual_price * 12,
+                'annual_total_formatted' => 'Rp '.number_format($p->annual_price * 12, 0, ',', '.'),
                 'limits' => $p->limitsSummary(),
                 'current' => $currentPlan && $p->id === $currentPlan->id,
             ])
@@ -86,6 +99,8 @@ class SubscriptionController extends Controller
             'quotas' => $quotas,
             'plans' => $plans,
             'payments' => $payments,
+            'billingConfig' => $billingConfig,
+            'pendingPayment' => $pendingPayment,
         ]);
     }
 
@@ -96,37 +111,71 @@ class SubscriptionController extends Controller
         $validated = $request->validate([
             'plan_id' => ['required', 'exists:plans,id'],
             'billing_cycle' => ['required', 'in:monthly,annual'],
+            'payer_name' => ['nullable', 'string', 'max:120'],
+            'transfer_note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $plan = Plan::findOrFail($validated['plan_id']);
         $cycle = $validated['billing_cycle'];
         $amount = $cycle === 'annual' ? $plan->annual_price * 12 : $plan->monthly_price;
 
-        $subscription = Subscription::updateOrCreate(
-            ['workspace_id' => $workspace->id],
-            [
-                'plan_id' => $plan->id,
-                'billing_cycle' => $cycle,
-                'status' => 'active',
-                'renews_at' => $cycle === 'annual' ? now()->addYear() : now()->addMonth(),
-                'cancelled_at' => null,
-            ]
-        );
+        if ($plan->slug === 'free' || $amount === 0) {
+            Subscription::updateOrCreate(
+                ['workspace_id' => $workspace->id],
+                [
+                    'plan_id' => $plan->id,
+                    'billing_cycle' => 'monthly',
+                    'status' => 'active',
+                    'renews_at' => null,
+                    'cancelled_at' => null,
+                ]
+            );
+
+            $this->activityLog->record($workspace, $request->user(), 'Pindah ke Paket Free', "Mengalihkan paket ke {$plan->name}.");
+
+            return redirect()->route('subscription')->with('status', 'Workspace berhasil dialihkan ke paket Free.');
+        }
+
+        $invoiceNumber = 'INV-'.now()->format('Ym').'-'.strtoupper(Str::random(4));
+        $subscription = $workspace->activeSubscription;
 
         Payment::create([
             'workspace_id' => $workspace->id,
-            'subscription_id' => $subscription->id,
-            'invoice_number' => 'INV-'.now()->format('Ym').'-'.strtoupper(Str::random(4)),
+            'subscription_id' => $subscription?->id,
+            'requested_plan_id' => $plan->id,
+            'invoice_number' => $invoiceNumber,
             'plan_name' => $plan->name.' ('.($cycle === 'annual' ? 'Tahunan' : 'Bulanan').')',
+            'billing_cycle' => $cycle,
             'amount' => $amount,
-            'payment_method' => 'Virtual Account / Midtrans',
-            'status' => 'Lunas',
-            'paid_at' => now(),
+            'payment_method' => 'Transfer Bank / QRIS Manual',
+            'payer_name' => trim((string) ($validated['payer_name'] ?? '')) ?: null,
+            'transfer_note' => trim((string) ($validated['transfer_note'] ?? '')) ?: null,
+            'status' => 'Menunggu Verifikasi',
+            'paid_at' => null,
         ]);
 
-        $this->activityLog->record($workspace, $request->user(), 'Ubah Paket Langganan', "Mengubah paket ke {$plan->name} ({$cycle}).");
+        $this->activityLog->record(
+            $workspace,
+            $request->user(),
+            'Ajukan Upgrade Paket',
+            "Membuat invoice {$invoiceNumber} untuk paket {$plan->name} ({$cycle}) sebesar Rp ".number_format($amount, 0, ',', '.').'.'
+        );
 
-        return redirect()->route('subscription')->with('status', "Paket workspace berhasil diubah ke {$plan->name}.");
+        return redirect()->route('subscription')->with(
+            'status',
+            "Invoice {$invoiceNumber} berhasil dibuat. Silakan transfer sesuai nominal lalu konfirmasi ke Admin."
+        );
+    }
+
+    public function qrisImage(): Response
+    {
+        $path = PlatformSetting::getValue('billing_qris_path');
+
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            abort(404, 'Gambar QRIS belum tersedia.');
+        }
+
+        return Storage::disk('local')->response($path);
     }
 
     public function cancel(Request $request): RedirectResponse

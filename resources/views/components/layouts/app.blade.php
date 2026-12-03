@@ -292,16 +292,22 @@
                     <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2-2.4 3.3m0 3h.01"/></svg>
                     Panduan Pemula
                 </button>
-                <a
-                    href="{{ route('super-admin') }}"
-                    class="flex items-center justify-between rounded-lg px-3 py-1.5 text-xs transition {{ $active === 'super-admin' ? 'bg-white text-[#5B4082] font-semibold' : ($user['role'] === 'Super Admin' ? 'bg-[#5B4082]/65 font-semibold text-white hover:bg-[#5B4082]' : 'text-white/70 hover:bg-white/10 hover:text-white') }}"
-                >
-                    <span class="flex items-center gap-2">
-                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"/></svg>
-                        Panel Super Admin
-                    </span>
-                    <span class="rounded bg-white/15 px-1.5 py-0.5 text-[10px]">SaaS</span>
-                </a>
+                @if ($user['role'] === 'Super Admin')
+                    <a
+                        href="{{ route('super-admin') }}"
+                        class="flex items-center justify-between rounded-lg px-3 py-1.5 text-xs transition {{ $active === 'super-admin' ? 'bg-white text-[#5B4082] font-semibold' : 'bg-[#5B4082]/65 font-semibold text-white hover:bg-[#5B4082]' }}"
+                    >
+                        <span class="flex items-center gap-2">
+                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"/></svg>
+                            Panel Super Admin
+                        </span>
+                        @if (($pendingPaymentsCount ?? 0) > 0)
+                            <span class="rounded-full bg-[#F06930] px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $pendingPaymentsCount }}</span>
+                        @else
+                            <span class="rounded bg-white/15 px-1.5 py-0.5 text-[10px]">SaaS</span>
+                        @endif
+                    </a>
+                @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button

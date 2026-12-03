@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Payment;
 use App\Models\ScheduledPost;
 use App\Models\SocialAccount;
 use App\Models\WorkspaceNotification;
@@ -88,6 +89,10 @@ class AppServiceProvider extends ServiceProvider
                 ->whereIn('status', ['Scheduled Reminder', 'Reminder Sent'])
                 ->count();
 
+            $pendingPaymentsCount = $user->role === 'Super Admin'
+                ? Payment::query()->where('status', 'Menunggu Verifikasi')->count()
+                : 0;
+
             $view->with([
                 'activeWorkspaceModel' => $activeWorkspace,
                 'activeWorkspaceData' => $activeData,
@@ -100,6 +105,7 @@ class AppServiceProvider extends ServiceProvider
                 ],
                 'workspaceNotifications' => $notifications,
                 'unreadNotificationsCount' => $unreadCount,
+                'pendingPaymentsCount' => $pendingPaymentsCount,
                 'sidebarBadges' => [
                     'calendar' => $calendarPendingCount > 0 ? (string) $calendarPendingCount : null,
                     'social_accounts' => $accountAlertCount > 0 ? "{$accountAlertCount} perlu cek" : null,

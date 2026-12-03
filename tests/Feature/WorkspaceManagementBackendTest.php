@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\MediaFile;
+use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\WordPressSite;
@@ -120,7 +121,18 @@ class WorkspaceManagementBackendTest extends TestCase
         $this->actingAs($user)->post(route('subscription.change-plan'), [
             'plan_id' => $agencyPlan->id,
             'billing_cycle' => 'annual',
+            'payer_name' => 'Pemilik Brand',
         ])->assertRedirect(route('subscription'));
+
+        $payment = Payment::where('workspace_id', $workspace->id)
+            ->where('status', 'Menunggu Verifikasi')
+            ->firstOrFail();
+
+        $this->assertSame('Agency (Tahunan)', $payment->plan_name);
+
+        $this->actingAs($user)
+            ->post(route('super-admin.payments.approve', $payment))
+            ->assertRedirect(route('super-admin'));
 
         $this->assertDatabaseHas('subscriptions', [
             'workspace_id' => $workspace->id,
@@ -129,6 +141,7 @@ class WorkspaceManagementBackendTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
             'workspace_id' => $workspace->id,
             'plan_name' => 'Agency (Tahunan)',
             'status' => 'Lunas',

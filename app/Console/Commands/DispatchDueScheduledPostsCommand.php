@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Jobs\ProcessScheduledPostJob;
+use App\Models\PlatformSetting;
 use App\Models\ScheduledPost;
+use App\Services\WorkspaceContextService;
 use Illuminate\Console\Command;
 
 class DispatchDueScheduledPostsCommand extends Command
@@ -14,6 +16,9 @@ class DispatchDueScheduledPostsCommand extends Command
 
     public function handle(): int
     {
+        PlatformSetting::setValue('cron_last_heartbeat_at', now()->toIso8601String());
+        app(WorkspaceContextService::class)->syncAllExpiredSubscriptions();
+
         $dueJobs = ScheduledPost::query()
             ->whereIn('status', ['Pending', 'Scheduled Reminder'])
             ->where('scheduled_at', '<=', now())

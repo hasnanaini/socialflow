@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Plan;
 use App\Models\User;
 use App\Services\WorkspaceContextService;
 use Illuminate\Http\RedirectResponse;
@@ -82,14 +83,25 @@ class AuthController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
-            'role' => 'Super Admin',
+            'role' => 'Workspace Owner',
             'workspace_name' => $validated['workspace_name'],
             'timezone' => $validated['timezone'],
         ]);
 
         Auth::login($user);
         $request->session()->regenerate();
-        app(WorkspaceContextService::class)->resolveForUser($user);
+
+        $workspaceContext = app(WorkspaceContextService::class);
+        $workspaceContext->ensureSystemCatalogSeeded();
+        $freePlan = Plan::query()->where('slug', 'free')->first();
+
+        $workspaceContext->createWorkspace(
+            $user,
+            $validated['workspace_name'],
+            $validated['timezone'],
+            'Membuat workspace awal (Paket Free) saat pendaftaran akun.',
+            $freePlan
+        );
 
         return redirect()->route('dashboard');
     }

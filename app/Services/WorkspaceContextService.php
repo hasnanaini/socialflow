@@ -10,6 +10,7 @@ use App\Models\UsageRecord;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
+use App\Models\WorkspaceNotification;
 use Illuminate\Support\Str;
 
 class WorkspaceContextService
@@ -110,13 +111,15 @@ class WorkspaceContextService
             ?? Plan::query()->orderBy('sort_order')->first();
 
         if ($defaultPlan) {
+            $isFreePlan = $defaultPlan->slug === 'free';
+
             Subscription::create([
                 'workspace_id' => $workspace->id,
                 'plan_id' => $defaultPlan->id,
                 'billing_cycle' => 'monthly',
                 'status' => 'active',
-                'trial_ends_at' => now()->addDays(14),
-                'renews_at' => now()->addMonth(),
+                'trial_ends_at' => $isFreePlan ? null : now()->addDays(14),
+                'renews_at' => $isFreePlan ? null : now()->addMonth(),
             ]);
         }
 
@@ -152,9 +155,77 @@ class WorkspaceContextService
 
     public function currentPlan(Workspace $workspace): ?Plan
     {
-        $subscription = $workspace->activeSubscription()->with('plan')->first();
+        $subscription = $this->syncExpiredSubscription($workspace);
 
         return $subscription?->plan ?? Plan::query()->where('slug', 'pro')->first();
+    }
+
+    public function syncExpiredSubscription(Workspace $workspace): ?Subscription
+    {
+        $subscription = $workspace->activeSubscription()->with('plan')->first();
+
+        if (
+            $subscription
+            && $subscription->plan
+            && $subscription->plan->slug !== 'free'
+            && $subscription->renews_at
+            && $subscription->renews_at->isPast()
+        ) {
+            $freePlan = Plan::query()->where('slug', 'free')->first();
+
+            if ($freePlan) {
+                $oldPlanName = $subscription->plan->name;
+
+                $subscription->update([
+                    'plan_id' => $freePlan->id,
+                    'billing_cycle' => 'monthly',
+                    'status' => 'active',
+                    'renews_at' => null,
+                    'cancelled_at' => null,
+                ]);
+
+                $subscription->setRelation('plan', $freePlan);
+
+                WorkspaceNotification::create([
+                    'workspace_id' => $workspace->id,
+                    'title' => 'Masa Aktif Paket Berakhir',
+                    'message' => "Masa aktif paket {$oldPlanName} telah berakhir. Workspace otomatis kembali ke paket Free.",
+                    'type' => 'warning',
+                    'action_url' => '/subscription',
+                ]);
+
+                $actor = $workspace->owner ?? new User(['name' => 'Sistem']);
+                $this->activityLog->record(
+                    $workspace,
+                    $actor,
+                    'Langganan Turun ke Free',
+                    "Masa aktif paket {$oldPlanName} berakhir dan otomatis diturunkan ke paket Free."
+                );
+            }
+        }
+
+        return $subscription;
+    }
+
+    public function syncAllExpiredSubscriptions(): int
+    {
+        $expiredSubscriptions = Subscription::query()
+            ->whereNotNull('renews_at')
+            ->where('renews_at', '<=', now())
+            ->whereHas('plan', fn ($query) => $query->where('slug', '!=', 'free'))
+            ->with('workspace')
+            ->get();
+
+        $downgraded = 0;
+
+        foreach ($expiredSubscriptions as $subscription) {
+            if ($subscription->workspace) {
+                $this->syncExpiredSubscription($subscription->workspace);
+                $downgraded++;
+            }
+        }
+
+        return $downgraded;
     }
 
     public function ensureSystemCatalogSeeded(): void
