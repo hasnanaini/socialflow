@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureWorkspaceActive;
+use App\Http\Middleware\EnsureWorkspacePermission;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'super-admin' => EnsureSuperAdmin::class,
             'workspace.active' => EnsureWorkspaceActive::class,
+            'workspace.can' => EnsureWorkspacePermission::class,
+        ]);
+
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/meta/data-deletion',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -65,6 +65,14 @@
                 </div>
 
                 {{ $slot }}
+
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-3 border-t border-[#EFEBF6] pt-4 text-[11px] text-[#7B7285]">
+                    <a href="{{ route('legal.privacy') }}" class="hover:text-[#5B4082] hover:underline">Kebijakan Privasi</a>
+                    <span>•</span>
+                    <a href="{{ route('legal.terms') }}" class="hover:text-[#5B4082] hover:underline">Syarat &amp; Ketentuan</a>
+                    <span>•</span>
+                    <a href="{{ route('legal.data-deletion') }}" class="hover:text-[#5B4082] hover:underline">Penghapusan Data</a>
+                </div>
             </div>
         </div>
     </div>

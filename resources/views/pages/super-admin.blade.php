@@ -317,6 +317,30 @@
                         >Salin URI</button>
                     </div>
                     <code class="block break-all rounded-lg border border-[#DED6EC] bg-white px-3 py-2 font-mono text-[11px] text-[#2D2935]">{{ $meta['redirect_uri'] }}</code>
+
+                    <div class="grid grid-cols-1 gap-2 pt-1 md:grid-cols-3">
+                        <div class="rounded-lg border border-[#DED6EC] bg-white px-3 py-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase text-[#7B7285]">Privacy Policy URL</span>
+                                <button type="button" @click="navigator.clipboard?.writeText(@js(route('legal.privacy'))); showToast('Privacy Policy URL disalin.')" class="text-[10px] font-semibold text-[#8264AD] hover:underline cursor-pointer">Salin</button>
+                            </div>
+                            <code class="mt-0.5 block truncate font-mono text-[10px] text-[#2D2935]">{{ route('legal.privacy') }}</code>
+                        </div>
+                        <div class="rounded-lg border border-[#DED6EC] bg-white px-3 py-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase text-[#7B7285]">Terms of Service URL</span>
+                                <button type="button" @click="navigator.clipboard?.writeText(@js(route('legal.terms'))); showToast('Terms of Service URL disalin.')" class="text-[10px] font-semibold text-[#8264AD] hover:underline cursor-pointer">Salin</button>
+                            </div>
+                            <code class="mt-0.5 block truncate font-mono text-[10px] text-[#2D2935]">{{ route('legal.terms') }}</code>
+                        </div>
+                        <div class="rounded-lg border border-[#DED6EC] bg-white px-3 py-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase text-[#7B7285]">Data Deletion Callback</span>
+                                <button type="button" @click="navigator.clipboard?.writeText(@js(route('webhooks.meta.data-deletion'))); showToast('Data Deletion URL disalin.')" class="text-[10px] font-semibold text-[#8264AD] hover:underline cursor-pointer">Salin</button>
+                            </div>
+                            <code class="mt-0.5 block truncate font-mono text-[10px] text-[#2D2935]">{{ route('webhooks.meta.data-deletion') }}</code>
+                        </div>
+                    </div>
                 </div>
 
                 <form method="POST" action="{{ route('super-admin.meta-settings.update') }}" class="space-y-3.5 text-xs">

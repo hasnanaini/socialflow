@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MediaFile;
 use App\Services\ActivityLogService;
+use App\Services\Media\ImageSmartResizeService;
 use App\Services\WorkspaceContextService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,8 @@ class MediaLibraryController extends Controller
 {
     public function __construct(
         protected WorkspaceContextService $workspaceContext,
-        protected ActivityLogService $activityLog
+        protected ActivityLogService $activityLog,
+        protected ImageSmartResizeService $smartResize
     ) {}
 
     public function index(Request $request): View
@@ -118,12 +120,19 @@ class MediaLibraryController extends Controller
             'height' => $height,
             'ratio' => $ratio,
             'quality_status' => $isVideo ? 'Video Siap' : 'Lolos Smart Crop',
-            'variants' => [
+            'variants' => $isVideo ? [] : [
                 ['label' => 'Instagram Feed Portrait', 'size' => '1080 × 1350', 'method' => 'Smart Background Fill', 'status' => 'Aman'],
                 ['label' => 'WhatsApp Status / Story', 'size' => '1080 × 1920', 'method' => 'Smart Background Fill', 'status' => 'Aman'],
             ],
             'source' => 'upload',
         ]);
+
+        if (! $isVideo) {
+            $physicalVariants = $this->smartResize->generateVariantsForMedia($media, 'bg_fill');
+            if (count($physicalVariants) > 0) {
+                $media->update(['variants' => $physicalVariants]);
+            }
+        }
 
         $usage->increment('storage_used_mb', $incomingMb);
 
@@ -153,6 +162,18 @@ class MediaLibraryController extends Controller
     {
         abort_unless($request->hasValidSignature(), 403);
 
+        $variantKey = (string) $request->query('variant', '');
+        if ($variantKey !== '') {
+            $matchedVariant = collect($mediaFile->variants ?? [])->firstWhere('key', $variantKey);
+            if (is_array($matchedVariant) && ! empty($matchedVariant['path']) && Storage::disk($mediaFile->disk)->exists($matchedVariant['path'])) {
+                return Storage::disk($mediaFile->disk)->response(
+                    $matchedVariant['path'],
+                    "{$mediaFile->code}_{$variantKey}.jpg",
+                    ['Content-Type' => 'image/jpeg']
+                );
+            }
+        }
+
         if ($mediaFile->file_path && Storage::disk($mediaFile->disk)->exists($mediaFile->file_path)) {
             return Storage::disk($mediaFile->disk)->response(
                 $mediaFile->file_path,
@@ -172,6 +193,8 @@ class MediaLibraryController extends Controller
         $freedMb = ($mediaFile->size_bytes ?? 0) > 0
             ? max(1, (int) ceil($mediaFile->size_bytes / 1048576))
             : 0;
+
+        $this->smartResize->deleteVariants($mediaFile);
 
         if ($mediaFile->file_path && Storage::disk($mediaFile->disk)->exists($mediaFile->file_path)) {
             Storage::disk($mediaFile->disk)->delete($mediaFile->file_path);

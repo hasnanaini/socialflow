@@ -6,6 +6,7 @@ use App\Models\WorkspaceInvitation;
 use App\Models\WorkspaceMember;
 use App\Services\ActivityLogService;
 use App\Services\WorkspaceContextService;
+use App\Services\WorkspaceRoleService;
 use App\Support\SocialFlowPrototypeData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,8 @@ class TeamController extends Controller
 {
     public function __construct(
         protected WorkspaceContextService $workspaceContext,
-        protected ActivityLogService $activityLog
+        protected ActivityLogService $activityLog,
+        protected WorkspaceRoleService $roleService
     ) {}
 
     public function index(Request $request): View
@@ -51,6 +53,7 @@ class TeamController extends Controller
                 'role' => $inv->role,
                 'status' => $inv->status,
                 'expires_at' => $inv->expires_at->timezone($workspace->timezone)->format('d M Y'),
+                'accept_url' => route('invitations.show', $inv->token),
                 'destroy_url' => route('team.invitations.destroy', $inv),
             ])
             ->values()
@@ -89,6 +92,8 @@ class TeamController extends Controller
             'invitationsCount' => count($invitations),
             'membersLimit' => $plan?->max_members ?? 10,
             'planName' => $plan?->name ?? 'Pro',
+            'canManageTeam' => $this->roleService->allows($request->user(), $workspace, 'manage_team'),
+            'currentWorkspaceRole' => $this->roleService->resolveRole($request->user(), $workspace),
         ]);
     }
 
@@ -108,6 +113,14 @@ class TeamController extends Controller
             'role' => ['required', 'in:Admin,Editor,Publisher,Viewer'],
         ]);
 
+        $alreadyMember = WorkspaceMember::forWorkspace($workspace->id)
+            ->whereHas('user', fn ($q) => $q->where('email', $validated['email']))
+            ->exists();
+
+        if ($alreadyMember) {
+            return back()->with('error', "Pengguna dengan email {$validated['email']} sudah menjadi anggota workspace ini.");
+        }
+
         $invitation = WorkspaceInvitation::create([
             'workspace_id' => $workspace->id,
             'invited_by' => $request->user()->id,
@@ -125,7 +138,7 @@ class TeamController extends Controller
             "Mengundang {$invitation->email} sebagai {$invitation->role}."
         );
 
-        return redirect()->route('team')->with('status', "Undangan berhasil dibuat untuk {$invitation->email} ({$invitation->role}).");
+        return redirect()->route('team')->with('status', "Undangan dibuat untuk {$invitation->email} ({$invitation->role}). Salin tautan undangan di bawah untuk dibagikan.");
     }
 
     public function destroyInvitation(Request $request, WorkspaceInvitation $invitation): RedirectResponse

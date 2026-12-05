@@ -4,6 +4,7 @@ namespace App\Services\Publishing;
 
 use App\Models\PlatformSetting;
 use App\Models\ScheduledPost;
+use App\Services\Media\ImageSmartResizeService;
 use App\Services\Publishing\Contracts\PlatformPublisherInterface;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -51,9 +52,18 @@ class InstagramPublisher implements PlatformPublisherInterface
             ];
         }
 
+        $isVideo = $mediaFile->media_type === 'video' || str_starts_with((string) $mediaFile->mime_type, 'video/');
+        $variantKey = ! $isVideo
+            ? app(ImageSmartResizeService::class)->resolvePublishVariantKey(
+                $mediaFile,
+                'instagram',
+                $scheduledPost->post?->resize_method ?? 'bg_fill'
+            )
+            : null;
+
         $mediaUrl = URL::temporarySignedRoute('media.signed-publish', now()->addMinutes(30), [
             'mediaFile' => $mediaFile->id,
-        ]);
+        ] + ($variantKey ? ['variant' => $variantKey] : []));
 
         if (! app()->environment('testing') && ! str_starts_with($mediaUrl, 'https://')) {
             return [
@@ -76,7 +86,6 @@ class InstagramPublisher implements PlatformPublisherInterface
         $caption = Str::limit(implode("\n\n", $captionParts), 2200, '');
         $version = PlatformSetting::metaConfig()['graph_version'];
         $igUserId = (string) $account->external_account_id;
-        $isVideo = $mediaFile->media_type === 'video' || str_starts_with((string) $mediaFile->mime_type, 'video/');
 
         $containerPayload = $isVideo
             ? [

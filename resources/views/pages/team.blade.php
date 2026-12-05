@@ -4,12 +4,19 @@
     active="team"
 >
     <div x-data="{ inviteModal: false }" class="space-y-5">
+        @php
+            $canManage = $canManageTeam ?? true;
+        @endphp
         <div class="sf-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <p class="text-sm font-bold text-[#2D2935]">{{ $membersCount }} Anggota Aktif • {{ $invitationsCount }} Undangan Tertunda (Kuota {{ $planName }}: {{ $membersLimit }} Anggota)</p>
                 <p class="text-xs text-[#7B7285]">Setiap anggota hanya dapat melihat dan melakukan hal sesuai peran yang Anda pilih di workspace ini.</p>
             </div>
-            <button type="button" @click="inviteModal = true" class="sf-btn-primary self-start sm:self-auto">+ Undang Anggota</button>
+            @if ($canManage)
+                <button type="button" @click="inviteModal = true" class="sf-btn-primary self-start sm:self-auto">+ Undang Anggota</button>
+            @else
+                <span class="rounded-lg bg-[#EFEBF6] px-3 py-1.5 text-xs font-semibold text-[#5B4082]">Peran Anda: {{ $currentWorkspaceRole ?? 'Anggota' }}</span>
+            @endif
         </div>
 
         {{-- Members Table --}}
@@ -45,6 +52,8 @@
                                         <span class="rounded-md bg-[#8264AD] px-2.5 py-1 text-[11px] font-semibold text-white">Super Admin (Owner)</span>
                                     @elseif (in_array($m['role'], ['Super Admin', 'Workspace Owner'], true))
                                         <span class="rounded-md bg-[#8264AD] px-2.5 py-1 text-[11px] font-semibold text-white">Pemilik Workspace (Owner)</span>
+                                    @elseif (! $canManage)
+                                        <span class="rounded-md bg-[#F5F3F8] px-2.5 py-1 text-[11px] font-semibold text-[#2D2935]">{{ $m['role'] }}</span>
                                     @else
                                         <form method="POST" action="{{ $m['update_url'] }}">
                                             @csrf
@@ -60,14 +69,16 @@
                                 <td class="px-4 py-3 whitespace-nowrap"><x-ui.status-badge :status="$m['status']" /></td>
                                 <td class="px-4 py-3 whitespace-nowrap text-[#7B7285]">{{ $m['last_active'] }}</td>
                                 <td class="px-5 py-3 text-right whitespace-nowrap">
-                                    @if (! in_array($m['role'], ['Super Admin', 'Workspace Owner'], true))
+                                    @if (! in_array($m['role'], ['Super Admin', 'Workspace Owner'], true) && $canManage)
                                         <form method="POST" action="{{ $m['destroy_url'] }}" onsubmit="return confirm('Hapus {{ $m['name'] }} dari workspace?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-xs font-semibold text-[#DC2626] hover:underline cursor-pointer">Hapus</button>
                                         </form>
-                                    @else
+                                    @elseif (in_array($m['role'], ['Super Admin', 'Workspace Owner'], true))
                                         <span class="text-[11px] text-[#7B7285]">Pemilik</span>
+                                    @else
+                                        <span class="text-[11px] text-[#7B7285]">-</span>
                                     @endif
                                 </td>
                             </tr>
@@ -88,13 +99,22 @@
                             <x-ui.status-badge :status="$inv['status']" />
                         </div>
                         <p class="text-[#7B7285]">Peran: <strong class="text-[#5B4082]">{{ $inv['role'] }}</strong> • Kedaluwarsa {{ $inv['expires_at'] }}</p>
+                        @if ($canManage && ! empty($inv['accept_url']) && $inv['status'] === 'Menunggu Konfirmasi')
+                            <code class="block truncate rounded-lg border border-[#DED6EC] bg-white px-2.5 py-1 font-mono text-[10px] text-[#5B4082]">{{ $inv['accept_url'] }}</code>
+                        @endif
                         <div class="flex items-center gap-2.5">
-                            <button type="button" @click="showToast('Undangan masih aktif hingga {{ $inv['expires_at'] }}.')" class="sf-btn-sm">Salin Info</button>
-                            <form method="POST" action="{{ $inv['destroy_url'] }}">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-[11px] font-semibold text-[#DC2626] hover:underline cursor-pointer">Batalkan</button>
-                            </form>
+                            @if ($canManage && ! empty($inv['accept_url']) && $inv['status'] === 'Menunggu Konfirmasi')
+                                <button type="button" @click="navigator.clipboard?.writeText(@js($inv['accept_url'])); showToast('Tautan undangan disalin ke clipboard.')" class="sf-btn-sm">Salin Link Undangan</button>
+                            @else
+                                <button type="button" @click="showToast('Status undangan: {{ $inv['status'] }} ({{ $inv['expires_at'] }}).')" class="sf-btn-sm">{{ $inv['status'] }}</button>
+                            @endif
+                            @if ($canManage)
+                                <form method="POST" action="{{ $inv['destroy_url'] }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-[11px] font-semibold text-[#DC2626] hover:underline cursor-pointer">Batalkan</button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 @empty

@@ -4,6 +4,7 @@ namespace App\Services\Publishing;
 
 use App\Models\PlatformSetting;
 use App\Models\ScheduledPost;
+use App\Services\Media\ImageSmartResizeService;
 use App\Services\Publishing\Contracts\PlatformPublisherInterface;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -56,9 +57,15 @@ class FacebookPublisher implements PlatformPublisherInterface
 
         try {
             if ($hasImage) {
+                $variantKey = app(ImageSmartResizeService::class)->resolvePublishVariantKey(
+                    $mediaFile,
+                    'facebook',
+                    $scheduledPost->post?->resize_method ?? 'bg_fill'
+                );
+
                 $mediaUrl = URL::temporarySignedRoute('media.signed-publish', now()->addMinutes(30), [
                     'mediaFile' => $mediaFile->id,
-                ]);
+                ] + ($variantKey ? ['variant' => $variantKey] : []));
 
                 if (! app()->environment('testing') && ! str_starts_with($mediaUrl, 'https://')) {
                     return [

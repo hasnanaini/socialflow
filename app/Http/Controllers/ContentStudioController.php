@@ -14,6 +14,7 @@ use App\Models\SocialAccount;
 use App\Models\WordPressSite;
 use App\Services\ActivityLogService;
 use App\Services\WorkspaceContextService;
+use App\Services\WorkspaceRoleService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,8 @@ class ContentStudioController extends Controller
 {
     public function __construct(
         protected WorkspaceContextService $workspaceContext,
-        protected ActivityLogService $activityLog
+        protected ActivityLogService $activityLog,
+        protected WorkspaceRoleService $roleService
     ) {}
 
     public function index(Request $request): View
@@ -167,6 +169,10 @@ class ContentStudioController extends Controller
         }
 
         $actionType = $validated['action_type'];
+        if ($actionType === 'publish' && ! $this->roleService->allows($request->user(), $workspace, 'publish_content')) {
+            abort(403, 'Peran Editor hanya dapat menyimpan Draf atau Template. Hubungi Publisher/Admin untuk menjadwalkan atau menerbitkan konten.');
+        }
+
         $postStatus = match ($actionType) {
             'draft' => 'draft',
             'template' => 'template',
